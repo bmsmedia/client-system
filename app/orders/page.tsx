@@ -3,10 +3,8 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
 
 export default function OrdersList() {
-  const router = useRouter()
   const [orders, setOrders] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
 
@@ -15,22 +13,36 @@ export default function OrdersList() {
   }, [])
 
   const loadOrders = async () => {
-    const { data } = await supabase
+    const { data: ordersData } = await supabase
       .from('orders')
       .select('*, clients(name, phone)')
       .order('created_at', { ascending: false })
-    setOrders(data || [])
+
+    if (!ordersData) {
+      setLoading(false)
+      return
+    }
+
+    // حساب المتبقي لكل طلب
+    const ordersWithRemaining = await Promise.all(
+      ordersData.map(async (order) => {
+        const { data: payments } = await supabase
+          .from('payments')
+          .select('amount')
+          .eq('order_id', order.id)
+        const paid = payments?.reduce((sum, p) => sum + (Number(p.amount) || 0), 0) || 0
+        return { ...order, remaining: (order.total_amount || 0) - paid }
+      })
+    )
+
+    setOrders(ordersWithRemaining)
     setLoading(false)
   }
 
   const deleteOrder = async (id: string) => {
     if (!confirm('هل أنت متأكد من حذف هذا الطلب؟')) return
-    const { error } = await supabase.from('orders').delete().eq('id', id)
-    if (!error) {
-      setOrders(orders.filter(o => o.id !== id))
-    } else {
-      alert('خطأ في الحذف')
-    }
+    await supabase.from('orders').delete().eq('id', id)
+    setOrders(orders.filter(o => o.id !== id))
   }
 
   return (
@@ -51,22 +63,24 @@ export default function OrdersList() {
           <table className="w-full text-sm text-right">
             <thead>
               <tr className="border-b border-burgundy-100 text-gray-500">
-                <th className="py-3 px-4 font-medium">اسم العميل</th>
-                <th className="py-3 px-4 font-medium">تفاصيل الطلب</th>
-                <th className="py-3 px-4 font-medium">تاريخ التسليم</th>
-                <th className="py-3 px-4 font-medium">المبلغ</th>
-                <th className="py-3 px-4 font-medium">الحالة</th>
-                <th className="py-3 px-4 font-medium text-center">إجراءات</th>
+                <th className="py-3 px-3 font-medium">اسم العميل</th>
+                <th className="py-3 px-3 font-medium">التفاصيل</th>
+                <th className="py-3 px-3 font-medium">التسليم</th>
+                <th className="py-3 px-3 font-medium">المبلغ</th>
+                <th className="py-3 px-3 font-medium">المتبقي</th>
+                <th className="py-3 px-3 font-medium">الحالة</th>
+                <th className="py-3 px-3 font-medium text-center">إجراءات</th>
               </tr>
             </thead>
             <tbody>
               {orders.map((order) => (
                 <tr key={order.id} className="border-b border-burgundy-50 hover:bg-burgundy-50/40">
-                  <td className="py-4 px-4 font-medium">{order.clients?.name || '-'}</td>
-                  <td className="py-4 px-4 max-w-[200px] truncate">{order.details || '-'}</td>
-                  <td className="py-4 px-4">{order.delivery_date || '-'}</td>
-                  <td className="py-4 px-4">{order.total_amount} ر.س</td>
-                  <td className="py-4 px-4">
+                  <td className="py-4 px-3 font-medium">{order.clients?.name || '-'}</td>
+                  <td className="py-4 px-3 max-w-[180px] truncate">{order.details || '-'}</td>
+                  <td className="py-4 px-3">{order.delivery_date || '-'}</td>
+                  <td className="py-4 px-3">{order.total_amount} ر.س</td>
+                  <td className="py-4 px-3 font-medium text-burgundy-700">{order.remaining} ر.س</td>
+                  <td className="py-4 px-3">
                     <span className={`px-3 py-1 rounded-full text-xs ${
                       order.status === 'تم التنفيذ' 
                         ? 'bg-green-100 text-green-800' 
@@ -75,8 +89,11 @@ export default function OrdersList() {
                       {order.status}
                     </span>
                   </td>
-                  <td className="py-4 px-4">
-                    <div className="flex items-center justify-center gap-3">
+                  <td className="py-4 px-3">
+                    <div className="flex items-center justify-center gap-2">
+                      <Link href={`/orders/${order.id}/payment`} title="تسجيل دفعة" className="text-green-600 hover:text-green-800 text-lg">
+                        💰
+                      </Link>
                       <Link href={`/orders/${order.id}`} title="عرض" className="text-gray-500 hover:text-burgundy-700">
                         👁️
                       </Link>
