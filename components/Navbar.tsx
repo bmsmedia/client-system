@@ -1,10 +1,32 @@
 'use client'
 
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
+import { useEffect, useState } from 'react'
+import { supabase } from '@/lib/supabase'
 
 export default function Navbar() {
   const pathname = usePathname()
+  const router = useRouter()
+  const [user, setUser] = useState<any>(null)
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    const checkUser = async () => {
+      const { data: { user } } = await supabase.auth.getUser()
+      setUser(user)
+      setLoading(false)
+    }
+    checkUser()
+
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user ?? null)
+    })
+
+    return () => listener.subscription.unsubscribe()
+  }, [])
+
+  if (loading || !user || pathname === '/') return null
 
   const links = [
     { href: '/dashboard', label: 'لوحة التحكم' },
@@ -15,9 +37,9 @@ export default function Navbar() {
 
   return (
     <nav className="bg-white border-b border-burgundy-100 px-6 py-4">
-      <div className="flex gap-6 items-center">
+      <div className="flex gap-6 items-center justify-between">
         <span className="font-semibold text-burgundy-900 text-lg">نظام العملاء</span>
-        <div className="flex gap-4 mr-auto">
+        <div className="flex gap-4">
           {links.map((link) => (
             <Link
               key={link.href}
