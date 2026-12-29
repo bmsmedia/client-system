@@ -94,11 +94,11 @@ export default function Dashboard() {
         <a href="/orders/new" className="card hover:shadow-md text-center block py-8 bg-burgundy-700 text-white">
           <p className="font-medium text-lg">إضافة طلب جديد</p>
         </a>
-        <a href="/clients" className="card hover:shadow-md text-center block py-8">
-          <p className="font-medium text-burgundy-900 text-lg">كل العملاء</p>
+        <a href="/orders" className="card hover:shadow-md text-center block py-8">
+          <p className="font-medium text-burgundy-900 text-lg">كل الطلبات</p>
         </a>
-        <a href="/kanban" className="card hover:shadow-md text-center block py-8">
-          <p className="font-medium text-burgundy-900 text-lg">لوحة الكانبان</p>
+        <a href="/backup" className="card hover:shadow-md text-center block py-8">
+          <p className="font-medium text-burgundy-900 text-lg">نسخة احتياطية</p>
         </a>
       </div>
     </div>

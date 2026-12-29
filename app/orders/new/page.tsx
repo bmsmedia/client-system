@@ -12,6 +12,7 @@ export default function NewOrderFull() {
   const [pickupDate, setPickupDate] = useState('')
   const [deliveryDate, setDeliveryDate] = useState('')
   const [totalAmount, setTotalAmount] = useState('')
+  const [paidNow, setPaidNow] = useState('')
   const [jobType, setJobType] = useState('')
   const [priority, setPriority] = useState('عادي')
   const [progress, setProgress] = useState(0)
@@ -25,6 +26,7 @@ export default function NewOrderFull() {
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) {
       alert('سجل دخول أولاً')
+      setLoading(false)
       return
     }
 
@@ -54,7 +56,7 @@ export default function NewOrderFull() {
     }
 
     // إنشاء الطلب
-    const { error: orderError } = await supabase.from('orders').insert({
+    const { data: order, error: orderError } = await supabase.from('orders').insert({
       client_id: clientId,
       user_id: user.id,
       details,
@@ -65,15 +67,29 @@ export default function NewOrderFull() {
       priority,
       progress,
       status: 'قيد التنفيذ',
-    })
+    }).select('id').single()
 
-    if (!orderError) {
-      router.push('/dashboard')
-    } else {
-      alert('خطأ في حفظ الطلب: ' + orderError.message)
+    if (orderError || !order) {
+      alert('خطأ في حفظ الطلب')
+      setLoading(false)
+      return
     }
+
+    // إضافة الدفعة الأولى لو فيه مبلغ
+    const paid = parseFloat(paidNow) || 0
+    if (paid > 0) {
+      await supabase.from('payments').insert({
+        order_id: order.id,
+        amount: paid,
+        payment_date: new Date().toISOString().split('T')[0],
+      })
+    }
+
+    router.push('/dashboard')
     setLoading(false)
   }
+
+  const remaining = (parseFloat(totalAmount) || 0) - (parseFloat(paidNow) || 0)
 
   return (
     <div className="min-h-screen p-6 md:p-8">
@@ -113,6 +129,17 @@ export default function NewOrderFull() {
             <input type="number" value={totalAmount} onChange={(e) => setTotalAmount(e.target.value)} className="w-full px-4 py-3 rounded-xl border" />
           </div>
           <div>
+            <label className="block text-sm font-medium mb-2">المدفوع الآن</label>
+            <input type="number" value={paidNow} onChange={(e) => setPaidNow(e.target.value)} className="w-full px-4 py-3 rounded-xl border" placeholder="0" />
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-2">المتبقي</label>
+            <input type="text" value={remaining >= 0 ? remaining : 0} readOnly className="w-full px-4 py-3 rounded-xl border bg-gray-50" />
+          </div>
+        </div>
+
+        <div className="grid md:grid-cols-3 gap-4">
+          <div>
             <label className="block text-sm font-medium mb-2">نسبة الإنجاز %</label>
             <input type="number" min="0" max="100" value={progress} onChange={(e) => setProgress(Number(e.target.value))} className="w-full px-4 py-3 rounded-xl border" />
           </div>
@@ -124,11 +151,10 @@ export default function NewOrderFull() {
               <option>منخفض</option>
             </select>
           </div>
-        </div>
-
-        <div>
-          <label className="block text-sm font-medium mb-2">نوع الشغل</label>
-          <input value={jobType} onChange={(e) => setJobType(e.target.value)} placeholder="لوجو، سوشيال ميديا، مطبوعات..." className="w-full px-4 py-3 rounded-xl border" />
+          <div>
+            <label className="block text-sm font-medium mb-2">نوع الشغل</label>
+            <input value={jobType} onChange={(e) => setJobType(e.target.value)} placeholder="لوجو، سوشيال..." className="w-full px-4 py-3 rounded-xl border" />
+          </div>
         </div>
 
         <div>

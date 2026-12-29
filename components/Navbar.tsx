@@ -30,8 +30,8 @@ export default function Navbar() {
 
   const links = [
     { href: '/dashboard', label: 'لوحة التحكم' },
-    { href: '/clients', label: 'العملاء' },
-    { href: '/kanban', label: 'الكانبان' },
+    { href: '/orders', label: 'الطلبات' },
+    { href: '/orders/new', label: 'إضافة طلب' },
     { href: '/backup', label: 'نسخة احتياطية' },
   ]
 
