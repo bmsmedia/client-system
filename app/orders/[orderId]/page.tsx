@@ -1,0 +1,87 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+import { supabase } from '@/lib/supabase'
+import { useParams } from 'next/navigation'
+import Link from 'next/link'
+
+export default function OrderDetail() {
+  const params = useParams()
+  const [order, setOrder] = useState<any>(null)
+  const [payments, setPayments] = useState<any[]>([])
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    loadOrder()
+  }, [])
+
+  const loadOrder = async () => {
+    const { data: orderData } = await supabase
+      .from('orders')
+      .select('*, clients(name, phone)')
+      .eq('id', params.orderId)
+      .single()
+
+    const { data: paymentsData } = await supabase
+      .from('payments')
+      .select('*')
+      .eq('order_id', params.orderId)
+      .order('payment_date', { ascending: false })
+
+    setOrder(orderData)
+    setPayments(paymentsData || [])
+    setLoading(false)
+  }
+
+  const totalPaid = payments.reduce((sum, p) => sum + (Number(p.amount) || 0), 0)
+  const remaining = (order?.total_amount || 0) - totalPaid
+
+  if (loading || !order) return <div className="p-8">جاري التحميل...</div>
+
+  return (
+    <div className="min-h-screen p-6 md:p-8">
+      <div className="flex justify-between items-center mb-6">
+        <h1 className="text-2xl font-semibold">تفاصيل الطلب</h1>
+        <div className="flex gap-3">
+          <Link href={`/orders/${params.orderId}/edit`} className="px-4 py-2 rounded-xl border text-sm">تعديل</Link>
+          <Link href={`/clients/${order.client_id}`} className="text-sm text-burgundy-700">رجوع</Link>
+        </div>
+      </div>
+
+      <div className="card mb-6">
+        <p className="text-lg font-medium mb-4">{order.details}</p>
+        <div className="grid grid-cols-2 md:grid-cols-3 gap-4 text-sm">
+          <div>الحالة: <span className="font-medium">{order.status}</span></div>
+          <div>الأولوية: {order.priority}</div>
+          <div>نسبة الإنجاز: {order.progress || 0}%</div>
+          <div>موعد الاستلام: {order.pickup_date || '-'}</div>
+          <div>موعد التسليم: {order.delivery_date || '-'}</div>
+          <div>نوع الشغل: {order.job_type || '-'}</div>
+          <div>المبلغ الإجمالي: {order.total_amount} ر.س</div>
+          <div>المدفوع: {totalPaid} ر.س</div>
+          <div className="font-semibold text-burgundy-700">المتبقي: {remaining} ر.س</div>
+        </div>
+      </div>
+
+      <div className="flex justify-between items-center mb-4">
+        <h2 className="text-xl font-medium">سجل الدفعات</h2>
+        <Link href={`/orders/${params.orderId}/payment`} className="bg-burgundy-700 text-white px-4 py-2 rounded-xl text-sm">
+          إضافة دفعة
+        </Link>
+      </div>
+
+      {payments.length === 0 ? (
+        <div className="card text-center py-6 text-gray-500">لا توجد دفعات</div>
+      ) : (
+        <div className="space-y-3">
+          {payments.map((p) => (
+            <div key={p.id} className="card flex justify-between items-center">
+              <span>{p.payment_date}</span>
+              <span className="font-medium">{p.amount} ر.س</span>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
