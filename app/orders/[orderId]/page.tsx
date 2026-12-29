@@ -9,6 +9,8 @@ export default function OrderDetail() {
   const params = useParams()
   const [order, setOrder] = useState<any>(null)
   const [payments, setPayments] = useState<any[]>([])
+  const [images, setImages] = useState<string[]>([])
+  const [uploading, setUploading] = useState(false)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
@@ -30,7 +32,37 @@ export default function OrderDetail() {
 
     setOrder(orderData)
     setPayments(paymentsData || [])
+
+    // Load images from storage
+    const { data: files } = await supabase.storage
+      .from('references')
+      .list(params.orderId as string)
+
+    if (files) {
+      const urls = files.map(f => 
+        supabase.storage.from('references').getPublicUrl(`${params.orderId}/${f.name}`).data.publicUrl
+      )
+      setImages(urls)
+    }
     setLoading(false)
+  }
+
+  const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+    setUploading(true)
+
+    const fileName = `${Date.now()}-${file.name}`
+    const { error } = await supabase.storage
+      .from('references')
+      .upload(`${params.orderId}/${fileName}`, file)
+
+    if (!error) {
+      loadOrder()
+    } else {
+      alert('خطأ في رفع الصورة: ' + error.message)
+    }
+    setUploading(false)
   }
 
   const totalPaid = payments.reduce((sum, p) => sum + (Number(p.amount) || 0), 0)
@@ -61,6 +93,28 @@ export default function OrderDetail() {
           <div>المدفوع: {totalPaid} ر.س</div>
           <div className="font-semibold text-burgundy-700">المتبقي: {remaining} ر.س</div>
         </div>
+      </div>
+
+      {/* Images */}
+      <div className="card mb-6">
+        <div className="flex justify-between items-center mb-4">
+          <h2 className="text-lg font-medium">صور المراجع</h2>
+          <label className="bg-burgundy-700 text-white px-4 py-2 rounded-xl text-sm cursor-pointer">
+            {uploading ? 'جاري الرفع...' : 'رفع صورة'}
+            <input type="file" accept="image/*" onChange={handleUpload} className="hidden" disabled={uploading} />
+          </label>
+        </div>
+        {images.length === 0 ? (
+          <p className="text-gray-500 text-sm">لا توجد صور</p>
+        ) : (
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+            {images.map((url, i) => (
+              <a key={i} href={url} target="_blank" rel="noreferrer">
+                <img src={url} alt="مرجع" className="w-full h-32 object-cover rounded-xl" />
+              </a>
+            ))}
+          </div>
+        )}
       </div>
 
       <div className="flex justify-between items-center mb-4">

@@ -17,7 +17,11 @@ export default function NewClient() {
     setLoading(true)
 
     const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return
+    if (!user) {
+      alert('يجب تسجيل الدخول أولاً')
+      setLoading(false)
+      return
+    }
 
     const { error } = await supabase.from('clients').insert({
       name,
@@ -41,7 +45,7 @@ export default function NewClient() {
       
       <form onSubmit={handleSubmit} className="card max-w-2xl space-y-6">
         <div>
-          <label className="block text-sm font-medium mb-2">اسم العميل</label>
+          <label className="block text-sm font-medium mb-2">اسم العميل *</label>
           <input
             type="text"
             value={name}
@@ -63,12 +67,13 @@ export default function NewClient() {
         </div>
 
         <div>
-          <label className="block text-sm font-medium mb-2">ملاحظات</label>
+          <label className="block text-sm font-medium mb-2">ملاحظات عن العميل</label>
           <textarea
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             rows={4}
             className="w-full px-4 py-3 rounded-xl border border-burgundy-100 focus:outline-none focus:ring-2 focus:ring-burgundy-500"
+            placeholder="ملاحظات خاصة، تفضيلات، إلخ..."
           />
         </div>
 
@@ -78,16 +83,16 @@ export default function NewClient() {
             id="vip"
             checked={isVip}
             onChange={(e) => setIsVip(e.target.checked)}
-            className="w-5 h-5 rounded border-burgundy-300"
+            className="w-5 h-5 rounded"
           />
-          <label htmlFor="vip" className="font-medium">عميل VIP</label>
+          <label htmlFor="vip" className="font-medium">عميل VIP (مميز)</label>
         </div>
 
-        <div className="flex gap-4">
+        <div className="flex gap-4 pt-4">
           <button
             type="submit"
             disabled={loading}
-            className="bg-burgundy-700 hover:bg-burgundy-900 text-white px-8 py-3 rounded-xl font-medium"
+            className="bg-burgundy-700 hover:bg-burgundy-900 text-white px-8 py-3 rounded-xl font-medium disabled:opacity-50"
           >
             {loading ? 'جاري الحفظ...' : 'حفظ العميل'}
           </button>
