@@ -16,18 +16,17 @@ export default function Dashboard() {
   })
 
   useEffect(() => {
-    checkUser()
-  }, [])
-
-  const checkUser = async () => {
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) {
-      router.push('/')
-      return
+    const check = async () => {
+      const { data: { user } } = await supabase.auth.getUser()
+      if (!user) {
+        router.replace('/')
+        return
+      }
+      await loadMonthlyStats()
+      setLoading(false)
     }
-    await loadMonthlyStats()
-    setLoading(false)
-  }
+    check()
+  }, [router])
 
   const loadMonthlyStats = async () => {
     const now = new Date()
@@ -44,7 +43,6 @@ export default function Dashboard() {
       const totalRevenue = orders.reduce((sum, o) => sum + (o.total_amount || 0), 0)
       const inProgress = orders.filter(o => o.status !== 'تم التنفيذ').length
 
-      // حساب المحصل من الدفعات
       const orderIds = orders.map(o => o.id)
       let collected = 0
       if (orderIds.length > 0) {
@@ -66,7 +64,7 @@ export default function Dashboard() {
   }
 
   if (loading) {
-    return <div className="min-h-screen flex items-center justify-center">جاري التحميل...</div>
+    return <div className="min-h-screen flex items-center justify-center">جاري التحقق...</div>
   }
 
   return (
@@ -74,7 +72,7 @@ export default function Dashboard() {
       <div className="flex justify-between items-center mb-8">
         <h1 className="text-3xl font-semibold text-burgundy-900">لوحة التحكم</h1>
         <button
-          onClick={() => supabase.auth.signOut().then(() => router.push('/'))}
+          onClick={() => supabase.auth.signOut().then(() => router.replace('/'))}
           className="text-sm text-burgundy-700 hover:underline"
         >
           تسجيل الخروج
@@ -93,8 +91,8 @@ export default function Dashboard() {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <a href="/clients/new" className="card hover:shadow-md text-center block py-8">
-          <p className="font-medium text-burgundy-900 text-lg">إضافة عميل جديد</p>
+        <a href="/orders/new" className="card hover:shadow-md text-center block py-8 bg-burgundy-700 text-white">
+          <p className="font-medium text-lg">إضافة طلب جديد</p>
         </a>
         <a href="/clients" className="card hover:shadow-md text-center block py-8">
           <p className="font-medium text-burgundy-900 text-lg">كل العملاء</p>
