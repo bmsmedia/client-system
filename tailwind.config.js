@@ -8,14 +8,15 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        burgundy: {
-          50: '#F8F4F2',
-          100: '#F0E6E4',
-          500: '#8B3A4A',
-          700: '#5C1A2E',
-          900: '#4A1528',
+        primary: {
+          50: '#f0fdfa',
+          100: '#ccfbf1',
+          500: '#14b8a6',
+          600: '#0d9488',
+          700: '#0f766e',
+          800: '#115e59',
+          900: '#134e4a',
         },
-        gold: '#C4A484',
       },
       fontFamily: {
         sans: ['IBM Plex Sans Arabic', 'system-ui', 'sans-serif'],

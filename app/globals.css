@@ -3,20 +3,18 @@
 @tailwind utilities;
 
 @layer base {
-  html {
-    direction: rtl;
-  }
+  html { direction: rtl; }
   body {
-    @apply bg-burgundy-50 text-burgundy-900 antialiased;
+    @apply bg-gray-50 text-gray-800 antialiased;
     font-family: 'IBM Plex Sans Arabic', sans-serif;
   }
 }
 
 @layer components {
   .card {
-    @apply bg-white rounded-2xl shadow-sm border border-burgundy-100 p-5 md:p-6;
+    @apply bg-white rounded-2xl shadow-sm border border-gray-100 p-5 md:p-6;
   }
   .btn-primary {
-    @apply bg-burgundy-700 hover:bg-burgundy-900 text-white px-5 py-2.5 rounded-xl font-medium transition;
+    @apply bg-primary-700 hover:bg-primary-800 text-white px-5 py-2.5 rounded-xl font-medium transition;
   }
 }
