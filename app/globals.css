@@ -5,22 +5,18 @@
 @layer base {
   html {
     direction: rtl;
-    scroll-behavior: smooth;
   }
   body {
-    @apply bg-[#faf8f7] text-burgundy-900 antialiased;
+    @apply bg-burgundy-50 text-burgundy-900 antialiased;
     font-family: 'IBM Plex Sans Arabic', sans-serif;
   }
 }
 
 @layer components {
   .card {
-    @apply bg-white rounded-2xl shadow-[0_2px_12px_rgba(92,26,46,0.06)] border border-burgundy-100/70 p-5 md:p-6 transition-shadow hover:shadow-[0_4px_20px_rgba(92,26,46,0.1)];
+    @apply bg-white rounded-2xl shadow-sm border border-burgundy-100 p-5 md:p-6;
   }
   .btn-primary {
-    @apply bg-burgundy-700 hover:bg-burgundy-800 text-white px-5 py-2.5 rounded-xl font-medium transition-all duration-200 text-sm md:text-base shadow-sm hover:shadow;
-  }
-  .table-row {
-    @apply border-b border-burgundy-50 hover:bg-burgundy-50/60 transition-colors;
+    @apply bg-burgundy-700 hover:bg-burgundy-800 text-white px-5 py-2.5 rounded-xl font-medium transition;
   }
 }
