@@ -2,8 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
-import Link from 'next/link'
-import { Eye, Pencil, Trash2, DollarSign, MessageCircle, Plus } from 'lucide-react'
+import { Eye, Trash2, CreditCard, MessageCircle, Plus, X } from 'lucide-react'
 
 const statusOrder: Record<string, number> = {
   'جاري التصميم': 1,
@@ -21,6 +20,8 @@ const priorityOrder: Record<string, number> = {
 export default function OrdersList() {
   const [orders, setOrders] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
+  const [showAdd, setShowAdd] = useState(false)
+  const [selectedOrder, setSelectedOrder] = useState<any>(null)
 
   useEffect(() => {
     loadOrders()
@@ -48,7 +49,6 @@ export default function OrdersList() {
       })
     )
 
-    // ترتيب: الحالة أولاً ثم الأولوية
     const sorted = withRemaining.sort((a, b) => {
       const sA = statusOrder[a.status] || 99
       const sB = statusOrder[b.status] || 99
@@ -87,10 +87,10 @@ export default function OrdersList() {
           <h1 className="text-2xl md:text-3xl font-semibold text-burgundy-900">الطلبات</h1>
           <p className="text-sm text-gray-500 mt-1">إدارة وتتبع جميع الطلبات</p>
         </div>
-        <Link href="/orders/new" className="btn-primary w-full sm:w-auto text-center flex items-center justify-center gap-2">
+        <button onClick={() => setShowAdd(true)} className="btn-primary w-full sm:w-auto text-center flex items-center justify-center gap-2">
           <Plus size={18} />
           إضافة طلب جديد
-        </Link>
+        </button>
       </div>
 
       {loading ? (
@@ -107,6 +107,7 @@ export default function OrdersList() {
                 <th className="py-3 px-3 font-medium">التسليم</th>
                 <th className="py-3 px-3 font-medium">المبلغ</th>
                 <th className="py-3 px-3 font-medium">المتبقي</th>
+                <th className="py-3 px-3 font-medium">الأولوية</th>
                 <th className="py-3 px-3 font-medium">الحالة</th>
                 <th className="py-3 px-3 font-medium text-center">واتساب</th>
                 <th className="py-3 px-3 font-medium text-center">إجراءات</th>
@@ -116,10 +117,19 @@ export default function OrdersList() {
               {orders.map((order) => (
                 <tr key={order.id} className="border-b border-burgundy-50 hover:bg-burgundy-50/40">
                   <td className="py-4 px-3 font-medium">{order.clients?.name || '-'}</td>
-                  <td className="py-4 px-3 max-w-[180px] truncate">{order.details || '-'}</td>
+                  <td className="py-4 px-3 max-w-[160px] truncate">{order.details || '-'}</td>
                   <td className="py-4 px-3">{order.delivery_date || '-'}</td>
                   <td className="py-4 px-3">{order.total_amount} ر.س</td>
                   <td className="py-4 px-3 font-medium text-burgundy-700">{order.remaining} ر.س</td>
+                  <td className="py-4 px-3">
+                    <span className={`text-xs px-2 py-1 rounded-full ${
+                      order.priority === 'عاجل' ? 'bg-red-100 text-red-700' :
+                      order.priority === 'منخفض' ? 'bg-gray-100 text-gray-600' :
+                      'bg-blue-100 text-blue-700'
+                    }`}>
+                      {order.priority || 'عادي'}
+                    </span>
+                  </td>
                   <td className="py-4 px-3">
                     <select
                       value={order.status}
@@ -134,22 +144,19 @@ export default function OrdersList() {
                   </td>
                   <td className="py-4 px-3 text-center">
                     {order.clients?.phone && (
-                      <a href={getWhatsAppLink(order.clients.phone)} target="_blank" rel="noopener noreferrer" title="واتساب" className="text-green-600 hover:text-green-800 inline-block">
+                      <a href={getWhatsAppLink(order.clients.phone)} target="_blank" rel="noopener noreferrer" className="text-green-600 hover:text-green-800 inline-block">
                         <MessageCircle size={18} />
                       </a>
                     )}
                   </td>
                   <td className="py-4 px-3">
                     <div className="flex items-center justify-center gap-3">
-                      <Link href={`/orders/${order.id}/payment`} title="تسجيل دفعة" className="text-emerald-600 hover:text-emerald-800">
-                        <DollarSign size={18} />
-                      </Link>
-                      <Link href={`/orders/${order.id}`} title="عرض" className="text-gray-500 hover:text-burgundy-700">
+                      <button title="تسجيل دفعة" className="text-emerald-600 hover:text-emerald-800">
+                        <CreditCard size={18} />
+                      </button>
+                      <button onClick={() => setSelectedOrder(order)} title="عرض" className="text-gray-500 hover:text-burgundy-700">
                         <Eye size={18} />
-                      </Link>
-                      <Link href={`/orders/${order.id}/edit`} title="تعديل" className="text-gray-500 hover:text-blue-600">
-                        <Pencil size={18} />
-                      </Link>
+                      </button>
                       <button onClick={() => deleteOrder(order.id)} title="حذف" className="text-gray-500 hover:text-red-600">
                         <Trash2 size={18} />
                       </button>
@@ -159,6 +166,39 @@ export default function OrdersList() {
               ))}
             </tbody>
           </table>
+        </div>
+      )}
+
+      {showAdd && (
+        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4" onClick={() => setShowAdd(false)}>
+          <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6" onClick={(e) => e.stopPropagation()}>
+            <div className="flex justify-between items-center mb-4">
+              <h2 className="text-xl font-semibold">إضافة طلب جديد</h2>
+              <button onClick={() => setShowAdd(false)}><X size={20} /></button>
+            </div>
+            <p className="text-gray-500 text-sm">الفورم هنا (هيتم ربطه لاحقاً)</p>
+            <button onClick={() => setShowAdd(false)} className="btn-primary mt-4">إغلاق</button>
+          </div>
+        </div>
+      )}
+
+      {selectedOrder && (
+        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4" onClick={() => setSelectedOrder(null)}>
+          <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6" onClick={(e) => e.stopPropagation()}>
+            <div className="flex justify-between items-center mb-4">
+              <h2 className="text-xl font-semibold">{selectedOrder.clients?.name}</h2>
+              <button onClick={() => setSelectedOrder(null)}><X size={20} /></button>
+            </div>
+            <div className="space-y-2 text-sm">
+              <p><strong>التفاصيل:</strong> {selectedOrder.details}</p>
+              <p><strong>المبلغ:</strong> {selectedOrder.total_amount} ر.س</p>
+              <p><strong>المتبقي:</strong> {selectedOrder.remaining} ر.س</p>
+              <p><strong>الأولوية:</strong> {selectedOrder.priority || 'عادي'}</p>
+              <p><strong>الحالة:</strong> {selectedOrder.status}</p>
+              <p><strong>التسليم:</strong> {selectedOrder.delivery_date || '-'}</p>
+            </div>
+            <button onClick={() => setSelectedOrder(null)} className="btn-primary mt-6">إغلاق</button>
+          </div>
         </div>
       )}
     </div>
