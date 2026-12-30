@@ -13,10 +13,8 @@ export default function NewOrderFull() {
   const [deliveryDate, setDeliveryDate] = useState('')
   const [totalAmount, setTotalAmount] = useState('')
   const [paidNow, setPaidNow] = useState('')
-  const [jobType, setJobType] = useState('')
   const [priority, setPriority] = useState('عادي')
-  const [progress, setProgress] = useState(0)
-  const [notes, setNotes] = useState('')
+  const [status, setStatus] = useState('جاري التصميم')
   const [loading, setLoading] = useState(false)
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -30,7 +28,6 @@ export default function NewOrderFull() {
       return
     }
 
-    // إنشاء أو إيجاد العميل
     let clientId
     const { data: existing } = await supabase
       .from('clients')
@@ -44,7 +41,7 @@ export default function NewOrderFull() {
     } else {
       const { data: newClient, error: clientError } = await supabase
         .from('clients')
-        .insert({ name: clientName, phone, notes, user_id: user.id })
+        .insert({ name: clientName, phone, user_id: user.id })
         .select('id')
         .single()
       if (clientError || !newClient) {
@@ -55,7 +52,6 @@ export default function NewOrderFull() {
       clientId = newClient.id
     }
 
-    // إنشاء الطلب
     const { data: order, error: orderError } = await supabase.from('orders').insert({
       client_id: clientId,
       user_id: user.id,
@@ -63,10 +59,8 @@ export default function NewOrderFull() {
       pickup_date: pickupDate || null,
       delivery_date: deliveryDate || null,
       total_amount: parseFloat(totalAmount) || 0,
-      job_type: jobType,
       priority,
-      progress,
-      status: 'قيد التنفيذ',
+      status,
     }).select('id').single()
 
     if (orderError || !order) {
@@ -75,7 +69,6 @@ export default function NewOrderFull() {
       return
     }
 
-    // إضافة الدفعة الأولى لو فيه مبلغ
     const paid = parseFloat(paidNow) || 0
     if (paid > 0) {
       await supabase.from('payments').insert({
@@ -85,7 +78,7 @@ export default function NewOrderFull() {
       })
     }
 
-    router.push('/dashboard')
+    router.push('/orders')
     setLoading(false)
   }
 
@@ -138,28 +131,24 @@ export default function NewOrderFull() {
           </div>
         </div>
 
-        <div className="grid md:grid-cols-3 gap-4">
-          <div>
-            <label className="block text-sm font-medium mb-2">نسبة الإنجاز %</label>
-            <input type="number" min="0" max="100" value={progress} onChange={(e) => setProgress(Number(e.target.value))} className="w-full px-4 py-3 rounded-xl border" />
-          </div>
+        <div className="grid md:grid-cols-2 gap-4">
           <div>
             <label className="block text-sm font-medium mb-2">الأولوية</label>
             <select value={priority} onChange={(e) => setPriority(e.target.value)} className="w-full px-4 py-3 rounded-xl border">
-              <option>عادي</option>
               <option>عاجل</option>
+              <option>عادي</option>
               <option>منخفض</option>
             </select>
           </div>
           <div>
-            <label className="block text-sm font-medium mb-2">نوع الشغل</label>
-            <input value={jobType} onChange={(e) => setJobType(e.target.value)} placeholder="لوجو، سوشيال..." className="w-full px-4 py-3 rounded-xl border" />
+            <label className="block text-sm font-medium mb-2">حالة الطلب</label>
+            <select value={status} onChange={(e) => setStatus(e.target.value)} className="w-full px-4 py-3 rounded-xl border">
+              <option>جاري التصميم</option>
+              <option>قيد التنفيذ</option>
+              <option>تم التنفيذ</option>
+              <option>تم التسليم</option>
+            </select>
           </div>
-        </div>
-
-        <div>
-          <label className="block text-sm font-medium mb-2">ملاحظات إضافية</label>
-          <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} className="w-full px-4 py-3 rounded-xl border" />
         </div>
 
         <div className="flex gap-4">

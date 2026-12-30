@@ -5,6 +5,19 @@ import { supabase } from '@/lib/supabase'
 import Link from 'next/link'
 import { Eye, Pencil, Trash2, DollarSign, MessageCircle } from 'lucide-react'
 
+const statusOrder = {
+  'جاري التصميم': 1,
+  'قيد التنفيذ': 2,
+  'تم التنفيذ': 3,
+  'تم التسليم': 4,
+}
+
+const priorityOrder = {
+  'عاجل': 1,
+  'عادي': 2,
+  'منخفض': 3,
+}
+
 export default function OrdersList() {
   const [orders, setOrders] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
@@ -24,7 +37,7 @@ export default function OrdersList() {
       return
     }
 
-    const ordersWithRemaining = await Promise.all(
+    const withRemaining = await Promise.all(
       ordersData.map(async (order) => {
         const { data: payments } = await supabase
           .from('payments')
@@ -35,8 +48,23 @@ export default function OrdersList() {
       })
     )
 
-    setOrders(ordersWithRemaining)
+    // ترتيب: الحالة أولاً ثم الأولوية
+    const sorted = withRemaining.sort((a, b) => {
+      const sA = statusOrder[a.status] || 99
+      const sB = statusOrder[b.status] || 99
+      if (sA !== sB) return sA - sB
+      const pA = priorityOrder[a.priority] || 99
+      const pB = priorityOrder[b.priority] || 99
+      return pA - pB
+    })
+
+    setOrders(sorted)
     setLoading(false)
+  }
+
+  const updateStatus = async (id: string, newStatus: string) => {
+    await supabase.from('orders').update({ status: newStatus }).eq('id', id)
+    setOrders(orders.map(o => o.id === id ? { ...o, status: newStatus } : o))
   }
 
   const deleteOrder = async (id: string) => {
@@ -76,6 +104,7 @@ export default function OrdersList() {
                 <th className="py-3 px-3 font-medium">المبلغ</th>
                 <th className="py-3 px-3 font-medium">المتبقي</th>
                 <th className="py-3 px-3 font-medium">الحالة</th>
+                <th className="py-3 px-3 font-medium text-center">واتساب</th>
                 <th className="py-3 px-3 font-medium text-center">إجراءات</th>
               </tr>
             </thead>
@@ -88,27 +117,26 @@ export default function OrdersList() {
                   <td className="py-4 px-3">{order.total_amount} ر.س</td>
                   <td className="py-4 px-3 font-medium text-burgundy-700">{order.remaining} ر.س</td>
                   <td className="py-4 px-3">
-                    <span className={`px-3 py-1 rounded-full text-xs ${
-                      order.status === 'تم التنفيذ' 
-                        ? 'bg-green-100 text-green-800' 
-                        : 'bg-blue-100 text-blue-800'
-                    }`}>
-                      {order.status}
-                    </span>
+                    <select
+                      value={order.status}
+                      onChange={(e) => updateStatus(order.id, e.target.value)}
+                      className="text-xs px-2 py-1 rounded-lg border border-burgundy-200 bg-white"
+                    >
+                      <option>جاري التصميم</option>
+                      <option>قيد التنفيذ</option>
+                      <option>تم التنفيذ</option>
+                      <option>تم التسليم</option>
+                    </select>
+                  </td>
+                  <td className="py-4 px-3 text-center">
+                    {order.clients?.phone && (
+                      <a href={getWhatsAppLink(order.clients.phone)} target="_blank" rel="noopener noreferrer" title="واتساب" className="text-green-600 hover:text-green-800 inline-block">
+                        <MessageCircle size={18} />
+                      </a>
+                    )}
                   </td>
                   <td className="py-4 px-3">
                     <div className="flex items-center justify-center gap-3">
-                      {order.clients?.phone && (
-                        <a
-                          href={getWhatsAppLink(order.clients.phone)}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          title="واتساب"
-                          className="text-green-600 hover:text-green-800"
-                        >
-                          <MessageCircle size={18} />
-                        </a>
-                      )}
                       <Link href={`/orders/${order.id}/payment`} title="تسجيل دفعة" className="text-emerald-600 hover:text-emerald-800">
                         <DollarSign size={18} />
                       </Link>

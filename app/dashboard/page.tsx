@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
+import { Plus, List, Download } from 'lucide-react'
 
 export default function Dashboard() {
   const router = useRouter()
@@ -93,12 +94,15 @@ export default function Dashboard() {
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <Link href="/orders/new" className="card hover:shadow-md text-center block py-10 bg-burgundy-700 text-white">
+          <Plus className="mx-auto mb-3" size={28} />
           <p className="font-medium text-lg">إضافة طلب جديد</p>
         </Link>
         <Link href="/orders" className="card hover:shadow-md text-center block py-10">
+          <List className="mx-auto mb-3 text-burgundy-700" size={28} />
           <p className="font-medium text-burgundy-900 text-lg">كل الطلبات</p>
         </Link>
         <Link href="/backup" className="card hover:shadow-md text-center block py-10">
+          <Download className="mx-auto mb-3 text-burgundy-700" size={28} />
           <p className="font-medium text-burgundy-900 text-lg">نسخة احتياطية</p>
         </Link>
       </div>
