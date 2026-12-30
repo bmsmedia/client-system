@@ -3,6 +3,8 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { supabase } from '@/lib/supabase'
 import { Eye, Trash2, CreditCard, MessageCircle, Plus, X, Pencil } from 'lucide-react'
+import ClientFields from '@/components/ClientFields'
+import { ClientRow, isSaudiMobile, phoneOwner } from '@/lib/phone'
 
 const STATUSES = ['جاري التصميم', 'قيد التنفيذ', 'تم التنفيذ', 'تم التسليم']
 const PRIORITIES = ['عاجل', 'عادي', 'منخفض']
@@ -45,6 +47,7 @@ export default function OrdersList() {
   const [form, setForm] = useState(emptyForm)
   const [editing, setEditing] = useState<any>(null)
   const [saving, setSaving] = useState(false)
+  const [clients, setClients] = useState<ClientRow[]>([])
 
   useEffect(() => {
     const start = async () => {
@@ -54,9 +57,29 @@ export default function OrdersList() {
         return
       }
       loadOrders()
+      loadClients()
     }
     start()
   }, [])
+
+  const loadClients = async () => {
+    const { data } = await supabase.from('clients').select('id, name, phone').order('name')
+    setClients(data || [])
+  }
+
+  const checkPhone = (phone: string, name: string, ignoreId?: string) => {
+    if (!phone) return true
+    if (!isSaudiMobile(phone)) {
+      alert('رقم الجوال السعودي 10 أرقام ويبدأ بـ 05')
+      return false
+    }
+    const owner = phoneOwner(clients, phone, name, ignoreId)
+    if (owner) {
+      alert(`هذا الرقم مسجل باسم ${owner.name}. استخدم نفس الاسم أو رقمًا آخر.`)
+      return false
+    }
+    return true
+  }
 
   const loadOrders = async () => {
     const { data: ordersData, error } = await supabase
@@ -158,6 +181,7 @@ export default function OrdersList() {
       alert('اسم العميل وتفاصيل الطلب مطلوبان')
       return
     }
+    if (!checkPhone(form.phone, form.clientName)) return
     setSaving(true)
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) {
@@ -223,6 +247,7 @@ export default function OrdersList() {
     setForm(emptyForm)
     setSaving(false)
     loadOrders()
+    loadClients()
   }
 
   const openEdit = (order: any) => {
@@ -242,6 +267,7 @@ export default function OrdersList() {
 
   const saveEdit = async () => {
     if (!editing) return
+    if (!checkPhone(editing.phone, editing.clientName, editing.clientId)) return
     setSaving(true)
     const { error } = await supabase.from('orders').update({
       details: editing.details,
@@ -266,6 +292,7 @@ export default function OrdersList() {
     }
     setEditing(null)
     loadOrders()
+    loadClients()
   }
 
   const addPayment = async () => {
@@ -397,14 +424,13 @@ export default function OrdersList() {
       {showAdd && (
         <Modal title="إضافة طلب جديد" onClose={() => setShowAdd(false)}>
           <div className="space-y-4">
-            <div className="grid sm:grid-cols-2 gap-3">
-              <Labeled label="اسم العميل *">
-                <input value={form.clientName} onChange={(e) => field('clientName', e.target.value)} className="w-full px-4 py-3 rounded-xl" />
-              </Labeled>
-              <Labeled label="رقم الجوال">
-                <input value={form.phone} onChange={(e) => field('phone', e.target.value)} placeholder="05xxxxxxxx" className="w-full px-4 py-3 rounded-xl" />
-              </Labeled>
-            </div>
+            <ClientFields
+              name={form.clientName}
+              phone={form.phone}
+              clients={clients}
+              onName={(value) => field('clientName', value)}
+              onPhone={(value) => field('phone', value)}
+            />
             <Labeled label="تفاصيل الطلب *">
               <textarea value={form.details} onChange={(e) => field('details', e.target.value)} rows={3} className="w-full px-4 py-3 rounded-xl" />
             </Labeled>
@@ -450,14 +476,13 @@ export default function OrdersList() {
       {editing && (
         <Modal title="تعديل الطلب" onClose={() => setEditing(null)}>
           <div className="space-y-4">
-            <div className="grid sm:grid-cols-2 gap-3">
-              <Labeled label="اسم العميل">
-                <input value={editing.clientName} onChange={(e) => setEditing({ ...editing, clientName: e.target.value })} className="w-full px-4 py-3 rounded-xl" />
-              </Labeled>
-              <Labeled label="رقم الجوال">
-                <input value={editing.phone} onChange={(e) => setEditing({ ...editing, phone: e.target.value })} className="w-full px-4 py-3 rounded-xl" />
-              </Labeled>
-            </div>
+            <ClientFields
+              name={editing.clientName}
+              phone={editing.phone || ''}
+              clients={clients}
+              onName={(value) => setEditing({ ...editing, clientName: value })}
+              onPhone={(value) => setEditing({ ...editing, phone: value })}
+            />
             <Labeled label="تفاصيل الطلب">
               <textarea value={editing.details} onChange={(e) => setEditing({ ...editing, details: e.target.value })} rows={3} className="w-full px-4 py-3 rounded-xl" />
             </Labeled>

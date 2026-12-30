@@ -1,8 +1,9 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { useRouter } from 'next/navigation'
+import { ClientRow, isSaudiMobile, onlySaudiDigits, phoneOwner } from '@/lib/phone'
 
 export default function NewClient() {
   const router = useRouter()
@@ -11,6 +12,11 @@ export default function NewClient() {
   const [notes, setNotes] = useState('')
   const [isVip, setIsVip] = useState(false)
   const [loading, setLoading] = useState(false)
+  const [clients, setClients] = useState<ClientRow[]>([])
+
+  useEffect(() => {
+    supabase.from('clients').select('id, name, phone').then(({ data }) => setClients(data || []))
+  }, [])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -19,6 +25,18 @@ export default function NewClient() {
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) {
       alert('يجب تسجيل الدخول أولاً')
+      setLoading(false)
+      return
+    }
+
+    if (phone && !isSaudiMobile(phone)) {
+      alert('رقم الجوال السعودي 10 أرقام ويبدأ بـ 05')
+      setLoading(false)
+      return
+    }
+    const owner = phone ? phoneOwner(clients, phone, name) : null
+    if (owner) {
+      alert(`هذا الرقم مسجل باسم ${owner.name}`)
       setLoading(false)
       return
     }
@@ -60,7 +78,9 @@ export default function NewClient() {
           <input
             type="tel"
             value={phone}
-            onChange={(e) => setPhone(e.target.value)}
+            inputMode="numeric"
+            maxLength={10}
+            onChange={(e) => setPhone(onlySaudiDigits(e.target.value))}
             className="w-full px-4 py-3 rounded-xl border border-burgundy-100 focus:outline-none focus:ring-2 focus:ring-burgundy-500"
             placeholder="05xxxxxxxx"
           />
