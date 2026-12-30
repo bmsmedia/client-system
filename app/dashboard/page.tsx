@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { useRouter } from 'next/navigation'
+import Link from 'next/link'
 
 export default function Dashboard() {
   const router = useRouter()
@@ -91,15 +92,15 @@ export default function Dashboard() {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <a href="/orders/new" className="card hover:shadow-md text-center block py-8 bg-burgundy-700 text-white">
+        <Link href="/orders/new" className="card hover:shadow-md text-center block py-10 bg-burgundy-700 text-white">
           <p className="font-medium text-lg">إضافة طلب جديد</p>
-        </a>
-        <a href="/orders" className="card hover:shadow-md text-center block py-8">
+        </Link>
+        <Link href="/orders" className="card hover:shadow-md text-center block py-10">
           <p className="font-medium text-burgundy-900 text-lg">كل الطلبات</p>
-        </a>
-        <a href="/backup" className="card hover:shadow-md text-center block py-8">
+        </Link>
+        <Link href="/backup" className="card hover:shadow-md text-center block py-10">
           <p className="font-medium text-burgundy-900 text-lg">نسخة احتياطية</p>
-        </a>
+        </Link>
       </div>
     </div>
   )

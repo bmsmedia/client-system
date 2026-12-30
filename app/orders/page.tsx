@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import Link from 'next/link'
+import { Eye, Pencil, Trash2, DollarSign, MessageCircle } from 'lucide-react'
 
 export default function OrdersList() {
   const [orders, setOrders] = useState<any[]>([])
@@ -23,7 +24,6 @@ export default function OrdersList() {
       return
     }
 
-    // حساب المتبقي لكل طلب
     const ordersWithRemaining = await Promise.all(
       ordersData.map(async (order) => {
         const { data: payments } = await supabase
@@ -45,11 +45,18 @@ export default function OrdersList() {
     setOrders(orders.filter(o => o.id !== id))
   }
 
+  const getWhatsAppLink = (phone: string) => {
+    if (!phone) return '#'
+    let clean = phone.replace(/\D/g, '')
+    if (clean.startsWith('0')) clean = clean.slice(1)
+    return `https://wa.me/966${clean}`
+  }
+
   return (
     <div className="min-h-screen p-6 md:p-8">
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-3xl font-semibold text-burgundy-900">الطلبات</h1>
-        <Link href="/orders/new" className="bg-burgundy-700 text-white px-6 py-3 rounded-xl">
+        <Link href="/orders/new" className="bg-burgundy-700 text-white px-6 py-3 rounded-xl font-medium">
           إضافة طلب جديد
         </Link>
       </div>
@@ -90,18 +97,29 @@ export default function OrdersList() {
                     </span>
                   </td>
                   <td className="py-4 px-3">
-                    <div className="flex items-center justify-center gap-2">
-                      <Link href={`/orders/${order.id}/payment`} title="تسجيل دفعة" className="text-green-600 hover:text-green-800 text-lg">
-                        💰
+                    <div className="flex items-center justify-center gap-3">
+                      {order.clients?.phone && (
+                        <a
+                          href={getWhatsAppLink(order.clients.phone)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          title="واتساب"
+                          className="text-green-600 hover:text-green-800"
+                        >
+                          <MessageCircle size={18} />
+                        </a>
+                      )}
+                      <Link href={`/orders/${order.id}/payment`} title="تسجيل دفعة" className="text-emerald-600 hover:text-emerald-800">
+                        <DollarSign size={18} />
                       </Link>
                       <Link href={`/orders/${order.id}`} title="عرض" className="text-gray-500 hover:text-burgundy-700">
-                        👁️
+                        <Eye size={18} />
                       </Link>
                       <Link href={`/orders/${order.id}/edit`} title="تعديل" className="text-gray-500 hover:text-blue-600">
-                        ✏️
+                        <Pencil size={18} />
                       </Link>
                       <button onClick={() => deleteOrder(order.id)} title="حذف" className="text-gray-500 hover:text-red-600">
-                        🗑️
+                        <Trash2 size={18} />
                       </button>
                     </div>
                   </td>
