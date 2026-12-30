@@ -239,16 +239,15 @@ export default function OrdersList() {
                     </span>
                   </td>
                   <td className="py-4 px-3">
-                    <select
-                      value={order.status}
-                      onChange={(e) => updateStatus(order.id, e.target.value)}
-                      className="text-xs px-2 py-1 rounded-lg border border-burgundy-200 bg-white"
-                    >
-                      <option>جاري التصميم</option>
-                      <option>قيد التنفيذ</option>
-                      <option>تم التنفيذ</option>
-                      <option>تم التسليم</option>
-                    </select>
+                    <span className={`inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full font-medium ${
+                      order.status === 'تم التسليم' ? 'bg-green-100 text-green-700' :
+                      order.status === 'تم التنفيذ' ? 'bg-emerald-100 text-emerald-700' :
+                      order.status === 'قيد التنفيذ' ? 'bg-blue-100 text-blue-700' :
+                      'bg-amber-100 text-amber-700'
+                    }`}>
+                      <span className="w-1.5 h-1.5 rounded-full bg-current" />
+                      {order.status}
+                    </span>
                   </td>
                   <td className="py-4 px-3 text-center">
                     {order.clients?.phone && (

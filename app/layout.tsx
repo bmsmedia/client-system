@@ -14,9 +14,9 @@ export default function RootLayout({
 }) {
   return (
     <html lang="ar" dir="rtl">
-      <body className="min-h-screen bg-burgundy-50">
+      <body className="min-h-screen bg-gray-50">
         <Navbar />
-        <main>{children}</main>
+        <main className="md:mr-64 min-h-screen">{children}</main>
       </body>
     </html>
   )

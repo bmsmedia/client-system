@@ -32,46 +32,42 @@ export default function Navbar() {
   ]
 
   return (
-    <>
-      <aside className="fixed top-0 right-0 h-full w-64 bg-primary-900 text-white z-40 flex flex-col">
-        <div className="p-6 border-b border-primary-800">
-          <h1 className="text-lg font-semibold">نظام العملاء</h1>
-          <p className="text-xs text-primary-200 mt-1">إدارة الطلبات</p>
-        </div>
+    <aside className="fixed top-0 right-0 h-full w-64 bg-primary-900 text-white z-40 flex flex-col">
+      <div className="p-6 border-b border-primary-800">
+        <h1 className="text-lg font-semibold">نظام العملاء</h1>
+        <p className="text-xs text-primary-200 mt-1">إدارة الطلبات</p>
+      </div>
 
-        <nav className="flex-1 p-4 space-y-1">
-          {links.map((link) => {
-            const Icon = link.icon
-            const active = pathname === link.href
-            return (
-              <Link
-                key={link.href}
-                href={link.href}
-                className={`flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition ${
-                  active
-                    ? 'bg-primary-700 text-white'
-                    : 'text-primary-100 hover:bg-primary-800'
-                }`}
-              >
-                <Icon size={18} />
-                {link.label}
-              </Link>
-            )
-          })}
-        </nav>
+      <nav className="flex-1 p-4 space-y-1">
+        {links.map((link) => {
+          const Icon = link.icon
+          const active = pathname === link.href
+          return (
+            <Link
+              key={link.href}
+              href={link.href}
+              className={`flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition ${
+                active
+                  ? 'bg-primary-700 text-white'
+                  : 'text-primary-100 hover:bg-primary-800'
+              }`}
+            >
+              <Icon size={18} />
+              {link.label}
+            </Link>
+          )
+        })}
+      </nav>
 
-        <div className="p-4 border-t border-primary-800">
-          <button
-            onClick={() => supabase.auth.signOut()}
-            className="flex items-center gap-3 px-4 py-3 rounded-xl text-sm text-primary-100 hover:bg-primary-800 w-full"
-          >
-            <LogOut size={18} />
-            تسجيل الخروج
-          </button>
-        </div>
-      </aside>
-
-      <div className="hidden md:block w-64 shrink-0" />
-    </>
+      <div className="p-4 border-t border-primary-800">
+        <button
+          onClick={() => supabase.auth.signOut()}
+          className="flex items-center gap-3 px-4 py-3 rounded-xl text-sm text-primary-100 hover:bg-primary-800 w-full"
+        >
+          <LogOut size={18} />
+          تسجيل الخروج
+        </button>
+      </div>
+    </aside>
   )
 }
