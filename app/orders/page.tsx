@@ -22,6 +22,8 @@ export default function OrdersList() {
   const [loading, setLoading] = useState(true)
   const [showAdd, setShowAdd] = useState(false)
   const [selectedOrder, setSelectedOrder] = useState<any>(null)
+  const [paymentOrder, setPaymentOrder] = useState<any>(null)
+  const [payAmount, setPayAmount] = useState('')
 
   useEffect(() => {
     loadOrders()
