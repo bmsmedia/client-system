@@ -45,8 +45,6 @@ export default function EditOrder() {
       total_amount: parseFloat(totalAmount) || 0,
       status,
       priority,
-      progress,
-      job_type: jobType,
     }).eq('id', params.orderId)
 
     if (!error) router.push(`/orders/${params.orderId}`)

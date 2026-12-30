@@ -85,10 +85,10 @@ export default function NewOrderFull() {
   const remaining = (parseFloat(totalAmount) || 0) - (parseFloat(paidNow) || 0)
 
   return (
-    <div className="min-h-screen p-6 md:p-8">
-      <h1 className="text-3xl font-semibold text-primary-900 mb-8">إضافة طلب جديد</h1>
+    <div className="min-h-screen p-4 md:p-8">
+      <h1 className="text-2xl md:text-3xl font-semibold text-primary-900 mb-8">إضافة طلب جديد</h1>
 
-      <form onSubmit={handleSubmit} className="card max-w-3xl space-y-6">
+      <form onSubmit={handleSubmit} className="card w-full space-y-6">
         <div className="grid md:grid-cols-2 gap-4">
           <div>
             <label className="block text-sm font-medium mb-2">اسم العميل *</label>

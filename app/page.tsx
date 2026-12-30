@@ -60,7 +60,7 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full btn-primary py-3"
+            className="w-full bg-primary-700 hover:bg-primary-800 text-white py-3 rounded-xl font-medium transition disabled:opacity-60"
           >
             {loading ? 'جاري الدخول...' : 'دخول'}
           </button>
