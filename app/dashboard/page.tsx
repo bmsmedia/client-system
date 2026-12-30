@@ -70,20 +70,23 @@ export default function Dashboard() {
   }
 
   return (
-    <div className="p-6 md:p-8">
+    <div className="p-4 md:p-6 lg:p-8 max-w-7xl mx-auto">
       <div className="flex justify-between items-center mb-8">
-        <h1 className="text-3xl font-semibold text-burgundy-900">لوحة التحكم</h1>
+        <div>
+          <h1 className="text-2xl md:text-3xl font-semibold text-burgundy-900">لوحة التحكم</h1>
+          <p className="text-sm text-gray-500 mt-1">نظرة عامة على الشهر الحالي</p>
+        </div>
         <button
           onClick={() => supabase.auth.signOut().then(() => router.replace('/'))}
-          className="text-sm text-burgundy-700 hover:underline"
+          className="text-sm text-burgundy-700 hover:text-burgundy-900 transition"
         >
           تسجيل الخروج
         </button>
       </div>
 
       <div className="mb-10">
-        <h2 className="text-xl font-medium text-burgundy-900 mb-4">تقرير الشهر الحالي</h2>
-        <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+        <h2 className="text-lg md:text-xl font-medium text-burgundy-900 mb-5">تقرير الشهر الحالي</h2>
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 md:gap-4">
           <StatCard title="إجمالي الطلبات" value={stats.totalOrders} />
           <StatCard title="قيمة الشغل" value={`${stats.totalRevenue.toLocaleString()} ر.س`} />
           <StatCard title="المحصّل" value={`${stats.collected.toLocaleString()} ر.س`} />
@@ -92,18 +95,18 @@ export default function Dashboard() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <Link href="/orders/new" className="card hover:shadow-md text-center block py-10 bg-burgundy-700 text-white">
-          <Plus className="mx-auto mb-3" size={28} />
-          <p className="font-medium text-lg">إضافة طلب جديد</p>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-5">
+        <Link href="/orders/new" className="card hover:shadow-md text-center block py-10 bg-burgundy-700 text-white group">
+          <Plus className="mx-auto mb-3 group-hover:scale-110 transition" size={28} />
+          <p className="font-medium text-base md:text-lg">إضافة طلب جديد</p>
         </Link>
-        <Link href="/orders" className="card hover:shadow-md text-center block py-10">
-          <List className="mx-auto mb-3 text-burgundy-700" size={28} />
-          <p className="font-medium text-burgundy-900 text-lg">كل الطلبات</p>
+        <Link href="/orders" className="card hover:shadow-md text-center block py-10 group">
+          <List className="mx-auto mb-3 text-burgundy-700 group-hover:scale-110 transition" size={28} />
+          <p className="font-medium text-burgundy-900 text-base md:text-lg">كل الطلبات</p>
         </Link>
-        <Link href="/backup" className="card hover:shadow-md text-center block py-10">
-          <Download className="mx-auto mb-3 text-burgundy-700" size={28} />
-          <p className="font-medium text-burgundy-900 text-lg">نسخة احتياطية</p>
+        <Link href="/backup" className="card hover:shadow-md text-center block py-10 group">
+          <Download className="mx-auto mb-3 text-burgundy-700 group-hover:scale-110 transition" size={28} />
+          <p className="font-medium text-burgundy-900 text-base md:text-lg">نسخة احتياطية</p>
         </Link>
       </div>
     </div>

@@ -3,16 +3,16 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import Link from 'next/link'
-import { Eye, Pencil, Trash2, DollarSign, MessageCircle } from 'lucide-react'
+import { Eye, Pencil, Trash2, DollarSign, MessageCircle, Plus } from 'lucide-react'
 
-const statusOrder = {
+const statusOrder: Record<string, number> = {
   'جاري التصميم': 1,
   'قيد التنفيذ': 2,
   'تم التنفيذ': 3,
   'تم التسليم': 4,
 }
 
-const priorityOrder = {
+const priorityOrder: Record<string, number> = {
   'عاجل': 1,
   'عادي': 2,
   'منخفض': 3,
@@ -81,10 +81,14 @@ export default function OrdersList() {
   }
 
   return (
-    <div className="min-h-screen p-6 md:p-8">
-      <div className="flex justify-between items-center mb-6">
-        <h1 className="text-3xl font-semibold text-burgundy-900">الطلبات</h1>
-        <Link href="/orders/new" className="bg-burgundy-700 text-white px-6 py-3 rounded-xl font-medium">
+    <div className="min-h-screen p-4 md:p-6 lg:p-8 max-w-7xl mx-auto">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
+        <div>
+          <h1 className="text-2xl md:text-3xl font-semibold text-burgundy-900">الطلبات</h1>
+          <p className="text-sm text-gray-500 mt-1">إدارة وتتبع جميع الطلبات</p>
+        </div>
+        <Link href="/orders/new" className="btn-primary w-full sm:w-auto text-center flex items-center justify-center gap-2">
+          <Plus size={18} />
           إضافة طلب جديد
         </Link>
       </div>
