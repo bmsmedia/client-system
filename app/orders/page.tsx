@@ -1,13 +1,8 @@
 'use client'
 
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
-import { Eye, Trash2, CreditCard, MessageCircle, Plus, X, Pencil } from 'lucide-react'
-import ClientFields from '@/components/ClientFields'
-import { ClientRow, isSaudiMobile, phoneOwner } from '@/lib/phone'
-
-const STATUSES = ['جاري التصميم', 'قيد التنفيذ', 'تم التنفيذ', 'تم التسليم']
-const PRIORITIES = ['عاجل', 'عادي', 'منخفض']
+import { Eye, Trash2, CreditCard, MessageCircle, Plus, X } from 'lucide-react'
 
 const statusOrder: Record<string, number> = {
   'جاري التصميم': 1,
@@ -22,18 +17,6 @@ const priorityOrder: Record<string, number> = {
   'منخفض': 3,
 }
 
-const emptyForm = {
-  clientName: '',
-  phone: '',
-  details: '',
-  pickupDate: '',
-  deliveryDate: '',
-  totalAmount: '',
-  paidNow: '',
-  priority: 'عادي',
-  status: 'جاري التصميم',
-}
-
 export default function OrdersList() {
   const [orders, setOrders] = useState<any[]>([])
   const [filtered, setFiltered] = useState<any[]>([])
@@ -44,50 +27,29 @@ export default function OrdersList() {
   const [selectedOrder, setSelectedOrder] = useState<any>(null)
   const [paymentOrder, setPaymentOrder] = useState<any>(null)
   const [payAmount, setPayAmount] = useState('')
-  const [form, setForm] = useState(emptyForm)
-  const [editing, setEditing] = useState<any>(null)
-  const [saving, setSaving] = useState(false)
-  const [clients, setClients] = useState<ClientRow[]>([])
+
+  // حقول فورم الإضافة
+  const [clientName, setClientName] = useState('')
+  const [phone, setPhone] = useState('')
+  const [details, setDetails] = useState('')
+  const [pickupDate, setPickupDate] = useState('')
+  const [deliveryDate, setDeliveryDate] = useState('')
+  const [totalAmount, setTotalAmount] = useState('')
+  const [paidNow, setPaidNow] = useState('')
+  const [priority, setPriority] = useState('عادي')
+  const [status, setStatus] = useState('جاري التصميم')
 
   useEffect(() => {
-    const start = async () => {
-      const { data: { user } } = await supabase.auth.getUser()
-      if (!user) {
-        window.location.replace('/')
-        return
-      }
-      loadOrders()
-      loadClients()
-    }
-    start()
+    loadOrders()
   }, [])
 
-  const loadClients = async () => {
-    const { data } = await supabase.from('clients').select('id, name, phone').order('name')
-    setClients(data || [])
-  }
-
-  const checkPhone = (phone: string, name: string, ignoreId?: string) => {
-    if (!phone) return true
-    if (!isSaudiMobile(phone)) {
-      alert('رقم الجوال السعودي 10 أرقام ويبدأ بـ 05')
-      return false
-    }
-    const owner = phoneOwner(clients, phone, name, ignoreId)
-    if (owner) {
-      alert(`هذا الرقم مسجل باسم ${owner.name}. استخدم نفس الاسم أو رقمًا آخر.`)
-      return false
-    }
-    return true
-  }
-
   const loadOrders = async () => {
-    const { data: ordersData, error } = await supabase
+    const { data: ordersData } = await supabase
       .from('orders')
-      .select('*, clients(id, name, phone)')
+      .select('*, clients(name, phone)')
       .order('created_at', { ascending: false })
 
-    if (error || !ordersData) {
+    if (!ordersData) {
       setLoading(false)
       return
     }
@@ -99,34 +61,11 @@ export default function OrdersList() {
           .select('amount')
           .eq('order_id', order.id)
         const paid = payments?.reduce((sum, p) => sum + (Number(p.amount) || 0), 0) || 0
-        return { ...order, remaining: (Number(order.total_amount) || 0) - paid, paid }
+        return { ...order, remaining: (order.total_amount || 0) - paid }
       })
     )
 
-    setOrders(withRemaining)
-    setLoading(false)
-  }
-
-  useEffect(() => {
-    let result = [...orders]
-    const q = search.trim()
-    if (q) {
-      result = result.filter(o =>
-        (o.clients?.name || '').includes(q) ||
-        (o.details || '').includes(q) ||
-        (o.clients?.phone || '').includes(q)
-      )
-    }
-
-    result.sort((a, b) => {
-      if (sortBy === 'date') {
-        const da = a.delivery_date || a.created_at || ''
-        const db = b.delivery_date || b.created_at || ''
-        return String(db).localeCompare(String(da))
-      }
-      if (sortBy === 'amount') {
-        return (Number(b.total_amount) || 0) - (Number(a.total_amount) || 0)
-      }
+    const sorted = withRemaining.sort((a, b) => {
       const sA = statusOrder[a.status] || 99
       const sB = statusOrder[b.status] || 99
       if (sA !== sB) return sA - sB
@@ -135,36 +74,47 @@ export default function OrdersList() {
       return pA - pB
     })
 
+    setOrders(sorted)
+    setFiltered(sorted)
+    setLoading(false)
+  }
+
+  useEffect(() => {
+    let result = [...orders]
+    if (search) {
+      result = result.filter(o => 
+        o.clients?.name?.includes(search) || 
+        o.details?.includes(search) ||
+        o.clients?.phone?.includes(search)
+      )
+    }
+
+    if (sortBy === 'date') {
+      result.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+    } else if (sortBy === 'amount') {
+      result.sort((a, b) => (b.total_amount || 0) - (a.total_amount || 0))
+    } else {
+      result.sort((a, b) => {
+        const sA = statusOrder[a.status] || 99
+        const sB = statusOrder[b.status] || 99
+        if (sA !== sB) return sA - sB
+        const pA = priorityOrder[a.priority] || 99
+        const pB = priorityOrder[b.priority] || 99
+        return pA - pB
+      })
+    }
+
     setFiltered(result)
   }, [search, orders, sortBy])
 
   const updateStatus = async (id: string, newStatus: string) => {
-    const prev = orders
+    await supabase.from('orders').update({ status: newStatus }).eq('id', id)
     setOrders(orders.map(o => o.id === id ? { ...o, status: newStatus } : o))
-    const { error } = await supabase.from('orders').update({ status: newStatus }).eq('id', id)
-    if (error) {
-      setOrders(prev)
-      alert('تعذر تغيير الحالة')
-    }
-  }
-
-  const updatePriority = async (id: string, newPriority: string) => {
-    const prev = orders
-    setOrders(orders.map(o => o.id === id ? { ...o, priority: newPriority } : o))
-    const { error } = await supabase.from('orders').update({ priority: newPriority }).eq('id', id)
-    if (error) {
-      setOrders(prev)
-      alert('تعذر تغيير الأولوية')
-    }
   }
 
   const deleteOrder = async (id: string) => {
     if (!confirm('هل أنت متأكد من حذف هذا الطلب؟')) return
-    const { error } = await supabase.from('orders').delete().eq('id', id)
-    if (error) {
-      alert('تعذر حذف الطلب')
-      return
-    }
+    await supabase.from('orders').delete().eq('id', id)
     setOrders(orders.filter(o => o.id !== id))
   }
 
@@ -172,160 +122,82 @@ export default function OrdersList() {
     if (!phone) return '#'
     let clean = phone.replace(/\D/g, '')
     if (clean.startsWith('0')) clean = clean.slice(1)
-    if (clean.startsWith('966')) return `https://wa.me/${clean}`
     return `https://wa.me/966${clean}`
   }
 
   const saveNewOrder = async () => {
-    if (!form.clientName.trim() || !form.details.trim()) {
-      alert('اسم العميل وتفاصيل الطلب مطلوبان')
-      return
-    }
-    if (!checkPhone(form.phone, form.clientName)) return
-    setSaving(true)
+    if (!clientName || !details) return
     const { data: { user } } = await supabase.auth.getUser()
-    if (!user) {
-      setSaving(false)
-      window.location.replace('/')
-      return
-    }
+    if (!user) return
 
-    let clientId: string | undefined
+    let clientId
     const { data: existing } = await supabase
       .from('clients')
       .select('id')
-      .eq('name', form.clientName.trim())
+      .eq('name', clientName)
       .eq('user_id', user.id)
       .maybeSingle()
 
     if (existing) {
       clientId = existing.id
-      if (form.phone) {
-        await supabase.from('clients').update({ phone: form.phone }).eq('id', clientId)
-      }
     } else {
-      const { data: newClient, error: clientError } = await supabase
+      const { data: newClient } = await supabase
         .from('clients')
-        .insert({ name: form.clientName.trim(), phone: form.phone, user_id: user.id })
+        .insert({ name: clientName, phone, user_id: user.id })
         .select('id')
         .single()
-      if (clientError || !newClient) {
-        alert('خطأ في حفظ العميل')
-        setSaving(false)
-        return
-      }
-      clientId = newClient.id
+      clientId = newClient?.id
     }
 
-    const { data: order, error: orderError } = await supabase.from('orders').insert({
+    if (!clientId) return
+
+    const { data: order } = await supabase.from('orders').insert({
       client_id: clientId,
       user_id: user.id,
-      details: form.details,
-      pickup_date: form.pickupDate || null,
-      delivery_date: form.deliveryDate || null,
-      total_amount: parseFloat(form.totalAmount) || 0,
-      priority: form.priority,
-      status: form.status,
+      details,
+      pickup_date: pickupDate || null,
+      delivery_date: deliveryDate || null,
+      total_amount: parseFloat(totalAmount) || 0,
+      priority,
+      status,
     }).select('id').single()
 
-    if (orderError || !order) {
-      alert('خطأ في حفظ الطلب')
-      setSaving(false)
-      return
-    }
-
-    const paid = parseFloat(form.paidNow) || 0
-    if (paid > 0) {
+    if (order && parseFloat(paidNow) > 0) {
       await supabase.from('payments').insert({
         order_id: order.id,
-        amount: paid,
+        amount: parseFloat(paidNow),
         payment_date: new Date().toISOString().split('T')[0],
       })
     }
 
     setShowAdd(false)
-    setForm(emptyForm)
-    setSaving(false)
+    setClientName(''); setPhone(''); setDetails(''); setPickupDate(''); setDeliveryDate(''); setTotalAmount(''); setPaidNow('')
     loadOrders()
-    loadClients()
-  }
-
-  const openEdit = (order: any) => {
-    setEditing({
-      id: order.id,
-      clientId: order.client_id || order.clients?.id,
-      clientName: order.clients?.name || '',
-      phone: order.clients?.phone || '',
-      details: order.details || '',
-      pickupDate: order.pickup_date || '',
-      deliveryDate: order.delivery_date || '',
-      totalAmount: order.total_amount ?? '',
-      priority: order.priority || 'عادي',
-      status: order.status || 'جاري التصميم',
-    })
-  }
-
-  const saveEdit = async () => {
-    if (!editing) return
-    if (!checkPhone(editing.phone, editing.clientName, editing.clientId)) return
-    setSaving(true)
-    const { error } = await supabase.from('orders').update({
-      details: editing.details,
-      pickup_date: editing.pickupDate || null,
-      delivery_date: editing.deliveryDate || null,
-      total_amount: parseFloat(editing.totalAmount) || 0,
-      priority: editing.priority,
-      status: editing.status,
-    }).eq('id', editing.id)
-
-    if (editing.clientId) {
-      await supabase.from('clients').update({
-        name: editing.clientName,
-        phone: editing.phone,
-      }).eq('id', editing.clientId)
-    }
-
-    setSaving(false)
-    if (error) {
-      alert('تعذر حفظ التعديل')
-      return
-    }
-    setEditing(null)
-    loadOrders()
-    loadClients()
   }
 
   const addPayment = async () => {
     if (!paymentOrder || !payAmount) return
     const amount = parseFloat(payAmount)
-    if (isNaN(amount) || amount <= 0) {
-      alert('أدخل مبلغاً صحيحاً')
-      return
-    }
-    const { error } = await supabase.from('payments').insert({
+    if (isNaN(amount) || amount <= 0) return
+
+    await supabase.from('payments').insert({
       order_id: paymentOrder.id,
       amount,
       payment_date: new Date().toISOString().split('T')[0],
     })
-    if (error) {
-      alert('تعذر تسجيل الدفعة')
-      return
-    }
     setPayAmount('')
     setPaymentOrder(null)
     loadOrders()
   }
 
-  const field = (key: keyof typeof emptyForm, value: string) => setForm((prev) => ({ ...prev, [key]: value }))
-
   return (
     <div className="min-h-screen p-4 md:p-6 lg:p-8">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
         <div>
-          <h1 className="text-2xl md:text-3xl font-semibold text-primary-900">الطلبات</h1>
+          <h1 className="text-2xl md:text-3xl font-semibold text-burgundy-900">الطلبات</h1>
           <p className="text-sm text-gray-500 mt-1">إدارة وتتبع جميع الطلبات</p>
         </div>
-        <button onClick={() => { setForm(emptyForm); setShowAdd(true) }} className="btn-primary w-full sm:w-auto flex items-center justify-center gap-2">
+        <button onClick={() => setShowAdd(true)} className="btn-primary w-full sm:w-auto text-center flex items-center justify-center gap-2">
           <Plus size={18} />
           إضافة طلب جديد
         </button>
@@ -335,10 +207,10 @@ export default function OrdersList() {
         <input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="ابحث عن عميل أو تفاصيل أو جوال..."
-          className="flex-1 px-4 py-2.5 rounded-xl"
+          placeholder="ابحث عن عميل أو تفاصيل..."
+          className="flex-1 px-4 py-2.5 rounded-xl border border-burgundy-200"
         />
-        <select value={sortBy} onChange={(e) => setSortBy(e.target.value)} className="px-4 py-2.5 rounded-xl">
+        <select value={sortBy} onChange={(e) => setSortBy(e.target.value)} className="px-4 py-2.5 rounded-xl border border-burgundy-200">
           <option value="status">ترتيب حسب الحالة</option>
           <option value="date">ترتيب حسب التاريخ</option>
           <option value="amount">ترتيب حسب المبلغ</option>
@@ -347,16 +219,16 @@ export default function OrdersList() {
 
       {loading ? (
         <p>جاري التحميل...</p>
-      ) : filtered.length === 0 ? (
-        <div className="card text-center py-12 text-gray-500">لا توجد طلبات</div>
+      ) : orders.length === 0 ? (
+        <div className="card text-center py-12 text-gray-500">لا توجد طلبات بعد</div>
       ) : (
-        <div className="card overflow-x-auto !p-0">
-          <table className="w-full text-sm text-right min-w-[980px]">
+        <div className="card overflow-x-auto">
+          <table className="w-full text-sm text-right">
             <thead>
-              <tr className="border-b border-gray-100 text-gray-500">
+              <tr className="border-b border-burgundy-100 text-gray-500">
                 <th className="py-3 px-3 font-medium">اسم العميل</th>
                 <th className="py-3 px-3 font-medium">التفاصيل</th>
-                <th className="py-3 px-3 font-medium">موعد التسليم</th>
+                <th className="py-3 px-3 font-medium">التسليم</th>
                 <th className="py-3 px-3 font-medium">المبلغ</th>
                 <th className="py-3 px-3 font-medium">المتبقي</th>
                 <th className="py-3 px-3 font-medium">الأولوية</th>
@@ -367,47 +239,46 @@ export default function OrdersList() {
             </thead>
             <tbody>
               {filtered.map((order) => (
-                <tr key={order.id} className="border-b border-gray-50 hover:bg-blue-50/40">
-                  <td className="py-4 px-3 font-medium whitespace-nowrap">{order.clients?.name || '-'}</td>
-                  <td className="py-4 px-3 min-w-[220px]">{order.details || '-'}</td>
-                  <td className="py-4 px-3 whitespace-nowrap">{order.delivery_date || '-'}</td>
-                  <td className="py-4 px-3 whitespace-nowrap">{order.total_amount} ر.س</td>
-                  <td className="py-4 px-3 font-medium text-primary-700 whitespace-nowrap">{order.remaining} ر.س</td>
+                <tr key={order.id} className="border-b border-burgundy-50 hover:bg-burgundy-50/40">
+                  <td className="py-4 px-3 font-medium">{order.clients?.name || '-'}</td>
+                  <td className="py-4 px-3 max-w-[320px]">{order.details || '-'}</td>
+                  <td className="py-4 px-3">{order.delivery_date || '-'}</td>
+                  <td className="py-4 px-3">{order.total_amount} ر.س</td>
+                  <td className="py-4 px-3 font-medium text-burgundy-700">{order.remaining} ر.س</td>
                   <td className="py-4 px-3">
-                    <select
-                      value={order.priority || 'عادي'}
-                      onChange={(e) => updatePriority(order.id, e.target.value)}
-                      className="text-xs px-2 py-1 rounded-lg"
-                    >
-                      {PRIORITIES.map(p => <option key={p}>{p}</option>)}
-                    </select>
+                    <span className={`text-xs px-2 py-1 rounded-full ${
+                      order.priority === 'عاجل' ? 'bg-red-100 text-red-700' :
+                      order.priority === 'منخفض' ? 'bg-gray-100 text-gray-600' :
+                      'bg-blue-100 text-blue-700'
+                    }`}>
+                      {order.priority || 'عادي'}
+                    </span>
                   </td>
                   <td className="py-4 px-3">
-                    <select
-                      value={order.status || 'جاري التصميم'}
-                      onChange={(e) => updateStatus(order.id, e.target.value)}
-                      className="text-xs px-2 py-1 rounded-lg"
-                    >
-                      {STATUSES.map(s => <option key={s}>{s}</option>)}
-                    </select>
+                    <span className={`inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full font-medium ${
+                      order.status === 'تم التسليم' ? 'bg-green-100 text-green-700' :
+                      order.status === 'تم التنفيذ' ? 'bg-emerald-100 text-emerald-700' :
+                      order.status === 'قيد التنفيذ' ? 'bg-blue-100 text-blue-700' :
+                      'bg-amber-100 text-amber-700'
+                    }`}>
+                      <span className="w-1.5 h-1.5 rounded-full bg-current" />
+                      {order.status}
+                    </span>
                   </td>
                   <td className="py-4 px-3 text-center">
-                    {order.clients?.phone ? (
-                      <a href={getWhatsAppLink(order.clients.phone)} target="_blank" rel="noopener noreferrer" className="text-green-600 hover:text-green-800 inline-block" title="واتساب">
+                    {order.clients?.phone && (
+                      <a href={getWhatsAppLink(order.clients.phone)} target="_blank" rel="noopener noreferrer" className="text-green-600 hover:text-green-800 inline-block">
                         <MessageCircle size={18} />
                       </a>
-                    ) : <span className="text-gray-300">-</span>}
+                    )}
                   </td>
                   <td className="py-4 px-3">
                     <div className="flex items-center justify-center gap-3">
                       <button onClick={() => { setPaymentOrder(order); setPayAmount('') }} title="تسجيل دفعة" className="text-emerald-600 hover:text-emerald-800">
                         <CreditCard size={18} />
                       </button>
-                      <button onClick={() => setSelectedOrder(order)} title="عرض" className="text-gray-500 hover:text-primary-700">
+                      <button onClick={() => setSelectedOrder(order)} title="عرض" className="text-gray-500 hover:text-burgundy-700">
                         <Eye size={18} />
-                      </button>
-                      <button onClick={() => openEdit(order)} title="تعديل" className="text-gray-500 hover:text-blue-600">
-                        <Pencil size={18} />
                       </button>
                       <button onClick={() => deleteOrder(order.id)} title="حذف" className="text-gray-500 hover:text-red-600">
                         <Trash2 size={18} />
@@ -422,178 +293,120 @@ export default function OrdersList() {
       )}
 
       {showAdd && (
-        <Modal title="إضافة طلب جديد" onClose={() => setShowAdd(false)}>
-          <div className="space-y-4">
-            <ClientFields
-              name={form.clientName}
-              phone={form.phone}
-              clients={clients}
-              onName={(value) => field('clientName', value)}
-              onPhone={(value) => field('phone', value)}
-            />
-            <Labeled label="تفاصيل الطلب *">
-              <textarea value={form.details} onChange={(e) => field('details', e.target.value)} rows={3} className="w-full px-4 py-3 rounded-xl" />
-            </Labeled>
-            <div className="grid sm:grid-cols-2 gap-3">
-              <Labeled label="موعد الاستلام">
-                <input type="date" value={form.pickupDate} onChange={(e) => field('pickupDate', e.target.value)} className="w-full px-4 py-3 rounded-xl" />
-              </Labeled>
-              <Labeled label="موعد التسليم">
-                <input type="date" value={form.deliveryDate} onChange={(e) => field('deliveryDate', e.target.value)} className="w-full px-4 py-3 rounded-xl" />
-              </Labeled>
+        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4" onClick={() => setShowAdd(false)}>
+          <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6" onClick={(e) => e.stopPropagation()}>
+            <div className="flex justify-between items-center mb-5">
+              <h2 className="text-xl font-semibold">إضافة طلب جديد</h2>
+              <button onClick={() => setShowAdd(false)}><X size={20} /></button>
             </div>
-            <div className="grid sm:grid-cols-3 gap-3">
-              <Labeled label="المبلغ الإجمالي">
-                <input type="number" value={form.totalAmount} onChange={(e) => field('totalAmount', e.target.value)} className="w-full px-4 py-3 rounded-xl" />
-              </Labeled>
-              <Labeled label="المدفوع الآن">
-                <input type="number" value={form.paidNow} onChange={(e) => field('paidNow', e.target.value)} className="w-full px-4 py-3 rounded-xl" />
-              </Labeled>
-              <Labeled label="المتبقي">
-                <input readOnly value={Math.max((parseFloat(form.totalAmount) || 0) - (parseFloat(form.paidNow) || 0), 0)} className="w-full px-4 py-3 rounded-xl bg-gray-50" />
-              </Labeled>
-            </div>
-            <div className="grid sm:grid-cols-2 gap-3">
-              <Labeled label="الأولوية">
-                <select value={form.priority} onChange={(e) => field('priority', e.target.value)} className="w-full px-4 py-3 rounded-xl">
-                  {PRIORITIES.map(p => <option key={p}>{p}</option>)}
-                </select>
-              </Labeled>
-              <Labeled label="حالة الطلب">
-                <select value={form.status} onChange={(e) => field('status', e.target.value)} className="w-full px-4 py-3 rounded-xl">
-                  {STATUSES.map(s => <option key={s}>{s}</option>)}
-                </select>
-              </Labeled>
-            </div>
-          </div>
-          <div className="flex gap-3 mt-6">
-            <button onClick={saveNewOrder} disabled={saving} className="btn-primary flex-1">{saving ? 'جاري الحفظ...' : 'حفظ الطلب'}</button>
-            <button onClick={() => setShowAdd(false)} className="px-4 py-3 rounded-xl border flex-1">إلغاء</button>
-          </div>
-        </Modal>
-      )}
 
-      {editing && (
-        <Modal title="تعديل الطلب" onClose={() => setEditing(null)}>
-          <div className="space-y-4">
-            <ClientFields
-              name={editing.clientName}
-              phone={editing.phone || ''}
-              clients={clients}
-              onName={(value) => setEditing({ ...editing, clientName: value })}
-              onPhone={(value) => setEditing({ ...editing, phone: value })}
-            />
-            <Labeled label="تفاصيل الطلب">
-              <textarea value={editing.details} onChange={(e) => setEditing({ ...editing, details: e.target.value })} rows={3} className="w-full px-4 py-3 rounded-xl" />
-            </Labeled>
-            <div className="grid sm:grid-cols-2 gap-3">
-              <Labeled label="موعد الاستلام">
-                <input type="date" value={editing.pickupDate || ''} onChange={(e) => setEditing({ ...editing, pickupDate: e.target.value })} className="w-full px-4 py-3 rounded-xl" />
-              </Labeled>
-              <Labeled label="موعد التسليم">
-                <input type="date" value={editing.deliveryDate || ''} onChange={(e) => setEditing({ ...editing, deliveryDate: e.target.value })} className="w-full px-4 py-3 rounded-xl" />
-              </Labeled>
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 gap-3">
+                <input value={clientName} onChange={(e) => setClientName(e.target.value)} placeholder="اسم العميل *" className="px-4 py-3 rounded-xl border" />
+                <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="رقم الجوال" className="px-4 py-3 rounded-xl border" />
+              </div>
+              <textarea value={details} onChange={(e) => setDetails(e.target.value)} placeholder="تفاصيل الطلب *" rows={3} className="w-full px-4 py-3 rounded-xl border" />
+              <div className="grid grid-cols-2 gap-3">
+                <input type="date" value={pickupDate} onChange={(e) => setPickupDate(e.target.value)} className="px-4 py-3 rounded-xl border" />
+                <input type="date" value={deliveryDate} onChange={(e) => setDeliveryDate(e.target.value)} className="px-4 py-3 rounded-xl border" />
+              </div>
+              <div className="grid grid-cols-3 gap-3">
+                <input type="number" value={totalAmount} onChange={(e) => setTotalAmount(e.target.value)} placeholder="المبلغ" className="px-4 py-3 rounded-xl border" />
+                <input type="number" value={paidNow} onChange={(e) => setPaidNow(e.target.value)} placeholder="المدفوع" className="px-4 py-3 rounded-xl border" />
+                <select value={priority} onChange={(e) => setPriority(e.target.value)} className="px-4 py-3 rounded-xl border">
+                  <option>عاجل</option>
+                  <option>عادي</option>
+                  <option>منخفض</option>
+                </select>
+              </div>
+              <select value={status} onChange={(e) => setStatus(e.target.value)} className="w-full px-4 py-3 rounded-xl border">
+                <option>جاري التصميم</option>
+                <option>قيد التنفيذ</option>
+                <option>تم التنفيذ</option>
+                <option>تم التسليم</option>
+              </select>
             </div>
-            <div className="grid sm:grid-cols-3 gap-3">
-              <Labeled label="المبلغ">
-                <input type="number" value={editing.totalAmount} onChange={(e) => setEditing({ ...editing, totalAmount: e.target.value })} className="w-full px-4 py-3 rounded-xl" />
-              </Labeled>
-              <Labeled label="الأولوية">
-                <select value={editing.priority} onChange={(e) => setEditing({ ...editing, priority: e.target.value })} className="w-full px-4 py-3 rounded-xl">
-                  {PRIORITIES.map(p => <option key={p}>{p}</option>)}
-                </select>
-              </Labeled>
-              <Labeled label="الحالة">
-                <select value={editing.status} onChange={(e) => setEditing({ ...editing, status: e.target.value })} className="w-full px-4 py-3 rounded-xl">
-                  {STATUSES.map(s => <option key={s}>{s}</option>)}
-                </select>
-              </Labeled>
+
+            <div className="flex gap-3 mt-6">
+              <button onClick={saveNewOrder} className="btn-primary flex-1">حفظ الطلب</button>
+              <button onClick={() => setShowAdd(false)} className="px-4 py-3 rounded-xl border flex-1">إلغاء</button>
             </div>
           </div>
-          <div className="flex gap-3 mt-6">
-            <button onClick={saveEdit} disabled={saving} className="btn-primary flex-1">{saving ? 'جاري الحفظ...' : 'حفظ التعديل'}</button>
-            <button onClick={() => setEditing(null)} className="px-4 py-3 rounded-xl border flex-1">إلغاء</button>
-          </div>
-        </Modal>
+        </div>
       )}
 
       {selectedOrder && (
-        <Modal title={selectedOrder.clients?.name || 'تفاصيل الطلب'} onClose={() => setSelectedOrder(null)}>
-          <div className="space-y-5">
-            <div className="grid grid-cols-2 gap-4">
-              <div className="bg-primary-50 rounded-xl p-4">
-                <p className="text-xs text-gray-500 mb-1">المبلغ الإجمالي</p>
-                <p className="text-lg font-semibold">{selectedOrder.total_amount} ر.س</p>
+        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4" onClick={() => setSelectedOrder(null)}>
+          <div className="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-6" onClick={(e) => e.stopPropagation()}>
+            <div className="flex justify-between items-center mb-6">
+              <h2 className="text-xl font-semibold text-burgundy-900">{selectedOrder.clients?.name}</h2>
+              <button onClick={() => setSelectedOrder(null)} className="text-gray-400 hover:text-gray-600"><X size={22} /></button>
+            </div>
+
+            <div className="space-y-5">
+              <div className="grid grid-cols-2 gap-4">
+                <div className="bg-burgundy-50 rounded-xl p-4">
+                  <p className="text-xs text-gray-500 mb-1">المبلغ الإجمالي</p>
+                  <p className="text-lg font-semibold">{selectedOrder.total_amount} ر.س</p>
+                </div>
+                <div className="bg-burgundy-50 rounded-xl p-4">
+                  <p className="text-xs text-gray-500 mb-1">المتبقي</p>
+                  <p className="text-lg font-semibold text-burgundy-700">{selectedOrder.remaining} ر.س</p>
+                </div>
               </div>
-              <div className="bg-primary-50 rounded-xl p-4">
-                <p className="text-xs text-gray-500 mb-1">المدفوع / المتبقي</p>
-                <p className="text-lg font-semibold text-primary-700">{selectedOrder.paid} / {selectedOrder.remaining} ر.س</p>
+
+              <div>
+                <p className="text-xs text-gray-500 mb-1">تفاصيل الطلب</p>
+                <p className="text-sm">{selectedOrder.details || '-'}</p>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4 text-sm">
+                <div>
+                  <p className="text-xs text-gray-500 mb-1">الأولوية</p>
+                  <p>{selectedOrder.priority || 'عادي'}</p>
+                </div>
+                <div>
+                  <p className="text-xs text-gray-500 mb-1">الحالة</p>
+                  <p>{selectedOrder.status}</p>
+                </div>
+                <div>
+                  <p className="text-xs text-gray-500 mb-1">موعد التسليم</p>
+                  <p>{selectedOrder.delivery_date || '-'}</p>
+                </div>
+                <div>
+                  <p className="text-xs text-gray-500 mb-1">موعد الاستلام</p>
+                  <p>{selectedOrder.pickup_date || '-'}</p>
+                </div>
               </div>
             </div>
-            <div>
-              <p className="text-xs text-gray-500 mb-1">تفاصيل الطلب</p>
-              <p className="text-sm">{selectedOrder.details || '-'}</p>
-            </div>
-            <div className="grid grid-cols-2 gap-4 text-sm">
-              <Info label="الجوال" value={selectedOrder.clients?.phone || '-'} />
-              <Info label="الأولوية" value={selectedOrder.priority || 'عادي'} />
-              <Info label="الحالة" value={selectedOrder.status} />
-              <Info label="موعد التسليم" value={selectedOrder.delivery_date || '-'} />
-              <Info label="موعد الاستلام" value={selectedOrder.pickup_date || '-'} />
-            </div>
+
+            <button onClick={() => setSelectedOrder(null)} className="btn-primary w-full mt-8">إغلاق</button>
           </div>
-          <button onClick={() => setSelectedOrder(null)} className="btn-primary w-full mt-8">إغلاق</button>
-        </Modal>
+        </div>
       )}
 
       {paymentOrder && (
-        <Modal title="تسجيل دفعة" onClose={() => setPaymentOrder(null)} narrow>
-          <p className="text-sm text-gray-500 mb-4">المتبقي الحالي: {paymentOrder.remaining} ر.س</p>
-          <input
-            type="number"
-            value={payAmount}
-            onChange={(e) => setPayAmount(e.target.value)}
-            placeholder="أدخل المبلغ"
-            className="w-full px-4 py-3 rounded-xl mb-4"
-          />
-          <div className="flex gap-3">
-            <button onClick={addPayment} className="btn-primary flex-1">حفظ الدفعة</button>
-            <button onClick={() => setPaymentOrder(null)} className="px-4 py-3 rounded-xl border flex-1">إلغاء</button>
+        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4" onClick={() => setPaymentOrder(null)}>
+          <div className="bg-white rounded-2xl max-w-md w-full p-6" onClick={(e) => e.stopPropagation()}>
+            <div className="flex justify-between items-center mb-4">
+              <h2 className="text-lg font-semibold">تسجيل دفعة</h2>
+              <button onClick={() => setPaymentOrder(null)}><X size={20} /></button>
+            </div>
+            <p className="text-sm text-gray-500 mb-4">المتبقي الحالي: {paymentOrder.remaining} ر.س</p>
+            <input
+              type="number"
+              value={payAmount}
+              onChange={(e) => setPayAmount(e.target.value)}
+              placeholder="أدخل المبلغ"
+              className="w-full px-4 py-3 rounded-xl border border-burgundy-200 mb-4"
+            />
+            <div className="flex gap-3">
+              <button onClick={addPayment} className="btn-primary flex-1">حفظ الدفعة</button>
+              <button onClick={() => setPaymentOrder(null)} className="px-4 py-3 rounded-xl border flex-1">إلغاء</button>
+            </div>
           </div>
-        </Modal>
-      )}
-    </div>
-  )
-}
-
-function Modal({ title, onClose, children, narrow = false }: { title: string; onClose: () => void; children: ReactNode; narrow?: boolean }) {
-  return (
-    <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4" onClick={onClose}>
-      <div className={`bg-white rounded-2xl w-full max-h-[90vh] overflow-y-auto p-6 ${narrow ? 'max-w-md' : 'max-w-3xl'}`} onClick={(e) => e.stopPropagation()}>
-        <div className="flex justify-between items-center mb-5">
-          <h2 className="text-xl font-semibold text-primary-900">{title}</h2>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-700"><X size={20} /></button>
         </div>
-        {children}
-      </div>
-    </div>
-  )
-}
-
-function Labeled({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <label className="block">
-      <span className="block text-sm font-medium mb-1.5 text-gray-700">{label}</span>
-      {children}
-    </label>
-  )
-}
-
-function Info({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <p className="text-xs text-gray-500 mb-1">{label}</p>
-      <p>{value}</p>
+      )}
     </div>
   )
 }

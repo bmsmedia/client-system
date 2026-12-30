@@ -1,10 +1,8 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { useRouter } from 'next/navigation'
-import ClientFields from '@/components/ClientFields'
-import { ClientRow, isSaudiMobile, phoneOwner } from '@/lib/phone'
 
 export default function NewOrderFull() {
   const router = useRouter()
@@ -18,13 +16,6 @@ export default function NewOrderFull() {
   const [priority, setPriority] = useState('عادي')
   const [status, setStatus] = useState('جاري التصميم')
   const [loading, setLoading] = useState(false)
-  const [clients, setClients] = useState<ClientRow[]>([])
-
-  useEffect(() => {
-    supabase.from('clients').select('id, name, phone').order('name').then(({ data }) => {
-      setClients(data || [])
-    })
-  }, [])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -33,18 +24,6 @@ export default function NewOrderFull() {
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) {
       alert('سجل دخول أولاً')
-      setLoading(false)
-      return
-    }
-
-    if (phone && !isSaudiMobile(phone)) {
-      alert('رقم الجوال السعودي 10 أرقام ويبدأ بـ 05')
-      setLoading(false)
-      return
-    }
-    const owner = phone ? phoneOwner(clients, phone, clientName) : null
-    if (owner) {
-      alert(`هذا الرقم مسجل باسم ${owner.name}. استخدم نفس الاسم أو رقمًا آخر.`)
       setLoading(false)
       return
     }
@@ -107,16 +86,19 @@ export default function NewOrderFull() {
 
   return (
     <div className="min-h-screen p-4 md:p-8">
-      <h1 className="text-2xl md:text-3xl font-semibold text-primary-900 mb-8">إضافة طلب جديد</h1>
+      <h1 className="text-3xl font-semibold text-primary-900 mb-8">إضافة طلب جديد</h1>
 
-      <form onSubmit={handleSubmit} className="card w-full space-y-6">
-        <ClientFields
-          name={clientName}
-          phone={phone}
-          clients={clients}
-          onName={setClientName}
-          onPhone={setPhone}
-        />
+      <form onSubmit={handleSubmit} className="card max-w-4xl mx-auto space-y-6">
+        <div className="grid md:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-sm font-medium mb-2">اسم العميل *</label>
+            <input value={clientName} onChange={(e) => setClientName(e.target.value)} className="w-full px-4 py-3 rounded-xl border" required />
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-2">رقم الجوال</label>
+            <input value={phone} onChange={(e) => setPhone(e.target.value)} className="w-full px-4 py-3 rounded-xl border" placeholder="05xxxxxxxx" />
+          </div>
+        </div>
 
         <div>
           <label className="block text-sm font-medium mb-2">تفاصيل الطلب *</label>
