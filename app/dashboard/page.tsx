@@ -16,6 +16,7 @@ export default function Dashboard() {
     remaining: 0,
     inProgress: 0,
   })
+  const [recentOrders, setRecentOrders] = useState<any[]>([])
 
   useEffect(() => {
     const check = async () => {
@@ -43,7 +44,7 @@ export default function Dashboard() {
 
     if (orders) {
       const totalRevenue = orders.reduce((sum, o) => sum + (o.total_amount || 0), 0)
-      const inProgress = orders.filter(o => o.status !== 'تم التنفيذ').length
+      const inProgress = orders.filter(o => o.status !== 'تم التسليم').length
 
       const orderIds = orders.map(o => o.id)
       let collected = 0
@@ -62,6 +63,14 @@ export default function Dashboard() {
         remaining: totalRevenue - collected,
         inProgress,
       })
+
+      // أحدث 5 طلبات
+      const { data: recent } = await supabase
+        .from('orders')
+        .select('*, clients(name)')
+        .order('created_at', { ascending: false })
+        .limit(10)
+      setRecentOrders(recent || [])
     }
   }
 
@@ -96,18 +105,48 @@ export default function Dashboard() {
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-5">
-        <Link href="/orders/new" className="card hover:shadow-md text-center block py-10 bg-burgundy-700 text-white group">
+        <Link href="/orders/new" className="card hover:shadow-lg hover:-translate-y-1 transition-all duration-200 text-center block py-10 bg-burgundy-700 text-white group">
           <Plus className="mx-auto mb-3 group-hover:scale-110 transition" size={28} />
           <p className="font-medium text-base md:text-lg">إضافة طلب جديد</p>
         </Link>
-        <Link href="/orders" className="card hover:shadow-md text-center block py-10 group">
+        <Link href="/orders" className="card hover:shadow-lg hover:-translate-y-1 transition-all duration-200 text-center block py-10 group">
           <List className="mx-auto mb-3 text-burgundy-700 group-hover:scale-110 transition" size={28} />
           <p className="font-medium text-burgundy-900 text-base md:text-lg">كل الطلبات</p>
         </Link>
-        <Link href="/backup" className="card hover:shadow-md text-center block py-10 group">
+        <Link href="/backup" className="card hover:shadow-lg hover:-translate-y-1 transition-all duration-200 text-center block py-10 group">
           <Download className="mx-auto mb-3 text-burgundy-700 group-hover:scale-110 transition" size={28} />
           <p className="font-medium text-burgundy-900 text-base md:text-lg">نسخة احتياطية</p>
         </Link>
+      </div>
+
+      {/* أحدث الطلبات */}
+      <div className="mt-12">
+        <h2 className="text-lg md:text-xl font-medium text-burgundy-900 mb-4">أحدث الطلبات</h2>
+        <div className="card">
+          {recentOrders.length === 0 ? (
+            <p className="text-center text-gray-500 py-6">لا توجد طلبات بعد</p>
+          ) : (
+            <div className="space-y-3">
+              {recentOrders.map((order) => (
+                <div key={order.id} className="flex justify-between items-center py-3 border-b border-burgundy-50 last:border-0 hover:bg-burgundy-50/40 px-2 rounded-lg transition">
+                  <div>
+                    <p className="font-medium">{order.clients?.name || '-'}</p>
+                    <p className="text-xs text-gray-500">{order.details}</p>
+                  </div>
+                  <div className="text-left">
+                    <span className="text-xs px-2 py-1 rounded-full bg-blue-100 text-blue-800">{order.status}</span>
+                    <p className="text-sm mt-1">{order.total_amount} ر.س</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+          {recentOrders.length >= 10 && (
+            <div className="text-center mt-4">
+              <Link href="/orders" className="text-burgundy-700 hover:underline text-sm">عرض المزيد</Link>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   )

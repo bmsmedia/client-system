@@ -19,11 +19,25 @@ const priorityOrder: Record<string, number> = {
 
 export default function OrdersList() {
   const [orders, setOrders] = useState<any[]>([])
+  const [filtered, setFiltered] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
+  const [search, setSearch] = useState('')
+  const [sortBy, setSortBy] = useState('status')
   const [showAdd, setShowAdd] = useState(false)
   const [selectedOrder, setSelectedOrder] = useState<any>(null)
   const [paymentOrder, setPaymentOrder] = useState<any>(null)
   const [payAmount, setPayAmount] = useState('')
+
+  // حقول فورم الإضافة
+  const [clientName, setClientName] = useState('')
+  const [phone, setPhone] = useState('')
+  const [details, setDetails] = useState('')
+  const [pickupDate, setPickupDate] = useState('')
+  const [deliveryDate, setDeliveryDate] = useState('')
+  const [totalAmount, setTotalAmount] = useState('')
+  const [paidNow, setPaidNow] = useState('')
+  const [priority, setPriority] = useState('عادي')
+  const [status, setStatus] = useState('جاري التصميم')
 
   useEffect(() => {
     loadOrders()
@@ -61,8 +75,21 @@ export default function OrdersList() {
     })
 
     setOrders(sorted)
+    setFiltered(sorted)
     setLoading(false)
   }
+
+  useEffect(() => {
+    let result = [...orders]
+    if (search) {
+      result = result.filter(o => 
+        o.clients?.name?.includes(search) || 
+        o.details?.includes(search) ||
+        o.clients?.phone?.includes(search)
+      )
+    }
+    setFiltered(result)
+  }, [search, orders])
 
   const updateStatus = async (id: string, newStatus: string) => {
     await supabase.from('orders').update({ status: newStatus }).eq('id', id)
@@ -99,7 +126,7 @@ export default function OrdersList() {
 
   return (
     <div className="min-h-screen p-4 md:p-6 lg:p-8 max-w-7xl mx-auto">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
         <div>
           <h1 className="text-2xl md:text-3xl font-semibold text-burgundy-900">الطلبات</h1>
           <p className="text-sm text-gray-500 mt-1">إدارة وتتبع جميع الطلبات</p>
@@ -108,6 +135,20 @@ export default function OrdersList() {
           <Plus size={18} />
           إضافة طلب جديد
         </button>
+      </div>
+
+      <div className="flex flex-col sm:flex-row gap-3 mb-5">
+        <input
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="ابحث عن عميل أو تفاصيل..."
+          className="flex-1 px-4 py-2.5 rounded-xl border border-burgundy-200"
+        />
+        <select value={sortBy} onChange={(e) => setSortBy(e.target.value)} className="px-4 py-2.5 rounded-xl border border-burgundy-200">
+          <option value="status">ترتيب حسب الحالة</option>
+          <option value="date">ترتيب حسب التاريخ</option>
+          <option value="amount">ترتيب حسب المبلغ</option>
+        </select>
       </div>
 
       {loading ? (
@@ -131,10 +172,10 @@ export default function OrdersList() {
               </tr>
             </thead>
             <tbody>
-              {orders.map((order) => (
+              {filtered.map((order) => (
                 <tr key={order.id} className="border-b border-burgundy-50 hover:bg-burgundy-50/40">
                   <td className="py-4 px-3 font-medium">{order.clients?.name || '-'}</td>
-                  <td className="py-4 px-3 max-w-[160px] truncate">{order.details || '-'}</td>
+                  <td className="py-4 px-3 max-w-[320px]">{order.details || '-'}</td>
                   <td className="py-4 px-3">{order.delivery_date || '-'}</td>
                   <td className="py-4 px-3">{order.total_amount} ر.س</td>
                   <td className="py-4 px-3 font-medium text-burgundy-700">{order.remaining} ر.س</td>
@@ -189,12 +230,42 @@ export default function OrdersList() {
       {showAdd && (
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4" onClick={() => setShowAdd(false)}>
           <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6" onClick={(e) => e.stopPropagation()}>
-            <div className="flex justify-between items-center mb-4">
+            <div className="flex justify-between items-center mb-5">
               <h2 className="text-xl font-semibold">إضافة طلب جديد</h2>
               <button onClick={() => setShowAdd(false)}><X size={20} /></button>
             </div>
-            <p className="text-gray-500 text-sm">الفورم هنا (هيتم ربطه لاحقاً)</p>
-            <button onClick={() => setShowAdd(false)} className="btn-primary mt-4">إغلاق</button>
+
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 gap-3">
+                <input value={clientName} onChange={(e) => setClientName(e.target.value)} placeholder="اسم العميل *" className="px-4 py-3 rounded-xl border" />
+                <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="رقم الجوال" className="px-4 py-3 rounded-xl border" />
+              </div>
+              <textarea value={details} onChange={(e) => setDetails(e.target.value)} placeholder="تفاصيل الطلب *" rows={3} className="w-full px-4 py-3 rounded-xl border" />
+              <div className="grid grid-cols-2 gap-3">
+                <input type="date" value={pickupDate} onChange={(e) => setPickupDate(e.target.value)} className="px-4 py-3 rounded-xl border" />
+                <input type="date" value={deliveryDate} onChange={(e) => setDeliveryDate(e.target.value)} className="px-4 py-3 rounded-xl border" />
+              </div>
+              <div className="grid grid-cols-3 gap-3">
+                <input type="number" value={totalAmount} onChange={(e) => setTotalAmount(e.target.value)} placeholder="المبلغ" className="px-4 py-3 rounded-xl border" />
+                <input type="number" value={paidNow} onChange={(e) => setPaidNow(e.target.value)} placeholder="المدفوع" className="px-4 py-3 rounded-xl border" />
+                <select value={priority} onChange={(e) => setPriority(e.target.value)} className="px-4 py-3 rounded-xl border">
+                  <option>عاجل</option>
+                  <option>عادي</option>
+                  <option>منخفض</option>
+                </select>
+              </div>
+              <select value={status} onChange={(e) => setStatus(e.target.value)} className="w-full px-4 py-3 rounded-xl border">
+                <option>جاري التصميم</option>
+                <option>قيد التنفيذ</option>
+                <option>تم التنفيذ</option>
+                <option>تم التسليم</option>
+              </select>
+            </div>
+
+            <div className="flex gap-3 mt-6">
+              <button onClick={saveNewOrder} className="btn-primary flex-1">حفظ الطلب</button>
+              <button onClick={() => setShowAdd(false)} className="px-4 py-3 rounded-xl border flex-1">إلغاء</button>
+            </div>
           </div>
         </div>
       )}
