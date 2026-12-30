@@ -80,6 +80,21 @@ export default function OrdersList() {
     return `https://wa.me/966${clean}`
   }
 
+  const addPayment = async () => {
+    if (!paymentOrder || !payAmount) return
+    const amount = parseFloat(payAmount)
+    if (isNaN(amount) || amount <= 0) return
+
+    await supabase.from('payments').insert({
+      order_id: paymentOrder.id,
+      amount,
+      payment_date: new Date().toISOString().split('T')[0],
+    })
+    setPayAmount('')
+    setPaymentOrder(null)
+    loadOrders()
+  }
+
   return (
     <div className="min-h-screen p-4 md:p-6 lg:p-8 max-w-7xl mx-auto">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
@@ -151,7 +166,7 @@ export default function OrdersList() {
                   </td>
                   <td className="py-4 px-3">
                     <div className="flex items-center justify-center gap-3">
-                      <button title="تسجيل دفعة" className="text-emerald-600 hover:text-emerald-800">
+                      <button onClick={() => { setPaymentOrder(order); setPayAmount('') }} title="تسجيل دفعة" className="text-emerald-600 hover:text-emerald-800">
                         <CreditCard size={18} />
                       </button>
                       <button onClick={() => setSelectedOrder(order)} title="عرض" className="text-gray-500 hover:text-burgundy-700">
@@ -184,20 +199,73 @@ export default function OrdersList() {
 
       {selectedOrder && (
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4" onClick={() => setSelectedOrder(null)}>
-          <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6" onClick={(e) => e.stopPropagation()}>
+          <div className="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-6" onClick={(e) => e.stopPropagation()}>
+            <div className="flex justify-between items-center mb-6">
+              <h2 className="text-xl font-semibold text-burgundy-900">{selectedOrder.clients?.name}</h2>
+              <button onClick={() => setSelectedOrder(null)} className="text-gray-400 hover:text-gray-600"><X size={22} /></button>
+            </div>
+
+            <div className="space-y-5">
+              <div className="grid grid-cols-2 gap-4">
+                <div className="bg-burgundy-50 rounded-xl p-4">
+                  <p className="text-xs text-gray-500 mb-1">المبلغ الإجمالي</p>
+                  <p className="text-lg font-semibold">{selectedOrder.total_amount} ر.س</p>
+                </div>
+                <div className="bg-burgundy-50 rounded-xl p-4">
+                  <p className="text-xs text-gray-500 mb-1">المتبقي</p>
+                  <p className="text-lg font-semibold text-burgundy-700">{selectedOrder.remaining} ر.س</p>
+                </div>
+              </div>
+
+              <div>
+                <p className="text-xs text-gray-500 mb-1">تفاصيل الطلب</p>
+                <p className="text-sm">{selectedOrder.details || '-'}</p>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4 text-sm">
+                <div>
+                  <p className="text-xs text-gray-500 mb-1">الأولوية</p>
+                  <p>{selectedOrder.priority || 'عادي'}</p>
+                </div>
+                <div>
+                  <p className="text-xs text-gray-500 mb-1">الحالة</p>
+                  <p>{selectedOrder.status}</p>
+                </div>
+                <div>
+                  <p className="text-xs text-gray-500 mb-1">موعد التسليم</p>
+                  <p>{selectedOrder.delivery_date || '-'}</p>
+                </div>
+                <div>
+                  <p className="text-xs text-gray-500 mb-1">موعد الاستلام</p>
+                  <p>{selectedOrder.pickup_date || '-'}</p>
+                </div>
+              </div>
+            </div>
+
+            <button onClick={() => setSelectedOrder(null)} className="btn-primary w-full mt-8">إغلاق</button>
+          </div>
+        </div>
+      )}
+
+      {paymentOrder && (
+        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4" onClick={() => setPaymentOrder(null)}>
+          <div className="bg-white rounded-2xl max-w-md w-full p-6" onClick={(e) => e.stopPropagation()}>
             <div className="flex justify-between items-center mb-4">
-              <h2 className="text-xl font-semibold">{selectedOrder.clients?.name}</h2>
-              <button onClick={() => setSelectedOrder(null)}><X size={20} /></button>
+              <h2 className="text-lg font-semibold">تسجيل دفعة</h2>
+              <button onClick={() => setPaymentOrder(null)}><X size={20} /></button>
             </div>
-            <div className="space-y-2 text-sm">
-              <p><strong>التفاصيل:</strong> {selectedOrder.details}</p>
-              <p><strong>المبلغ:</strong> {selectedOrder.total_amount} ر.س</p>
-              <p><strong>المتبقي:</strong> {selectedOrder.remaining} ر.س</p>
-              <p><strong>الأولوية:</strong> {selectedOrder.priority || 'عادي'}</p>
-              <p><strong>الحالة:</strong> {selectedOrder.status}</p>
-              <p><strong>التسليم:</strong> {selectedOrder.delivery_date || '-'}</p>
+            <p className="text-sm text-gray-500 mb-4">المتبقي الحالي: {paymentOrder.remaining} ر.س</p>
+            <input
+              type="number"
+              value={payAmount}
+              onChange={(e) => setPayAmount(e.target.value)}
+              placeholder="أدخل المبلغ"
+              className="w-full px-4 py-3 rounded-xl border border-burgundy-200 mb-4"
+            />
+            <div className="flex gap-3">
+              <button onClick={addPayment} className="btn-primary flex-1">حفظ الدفعة</button>
+              <button onClick={() => setPaymentOrder(null)} className="px-4 py-3 rounded-xl border flex-1">إلغاء</button>
             </div>
-            <button onClick={() => setSelectedOrder(null)} className="btn-primary mt-6">إغلاق</button>
           </div>
         </div>
       )}
