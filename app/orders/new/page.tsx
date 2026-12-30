@@ -86,7 +86,7 @@ export default function NewOrderFull() {
 
   return (
     <div className="min-h-screen p-6 md:p-8">
-      <h1 className="text-3xl font-semibold text-burgundy-900 mb-8">إضافة طلب جديد</h1>
+      <h1 className="text-3xl font-semibold text-primary-900 mb-8">إضافة طلب جديد</h1>
 
       <form onSubmit={handleSubmit} className="card max-w-3xl space-y-6">
         <div className="grid md:grid-cols-2 gap-4">
@@ -151,11 +151,11 @@ export default function NewOrderFull() {
           </div>
         </div>
 
-        <div className="flex gap-4">
-          <button type="submit" disabled={loading} className="bg-burgundy-700 text-white px-8 py-3 rounded-xl font-medium">
+        <div className="flex gap-4 mt-6">
+          <button type="submit" disabled={loading} className="btn-primary flex-1">
             {loading ? 'جاري الحفظ...' : 'حفظ الطلب'}
           </button>
-          <button type="button" onClick={() => router.back()} className="px-8 py-3 rounded-xl border">إلغاء</button>
+          <button type="button" onClick={() => router.back()} className="px-6 py-3 rounded-xl border flex-1">إلغاء</button>
         </div>
       </form>
     </div>

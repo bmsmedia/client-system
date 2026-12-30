@@ -105,7 +105,7 @@ export default function Dashboard() {
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-5">
-        <Link href="/orders/new" className="card hover:shadow-lg hover:-translate-y-1 transition-all duration-200 text-center block py-10 bg-burgundy-700 text-white group">
+        <Link href="/orders/new" className="card hover:shadow-lg hover:-translate-y-1 transition-all duration-200 text-center block py-10 bg-primary-700 text-white group">
           <Plus className="mx-auto mb-3 group-hover:scale-110 transition" size={28} />
           <p className="font-medium text-base md:text-lg">إضافة طلب جديد</p>
         </Link>
@@ -141,9 +141,9 @@ export default function Dashboard() {
               ))}
             </div>
           )}
-          {recentOrders.length >= 10 && (
+          {recentOrders.length >= 5 && (
             <div className="text-center mt-4">
-              <Link href="/orders" className="text-burgundy-700 hover:underline text-sm">عرض المزيد</Link>
+              <Link href="/orders" className="text-primary-700 hover:underline text-sm font-medium">عرض الكل</Link>
             </div>
           )}
         </div>

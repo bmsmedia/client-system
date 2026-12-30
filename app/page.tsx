@@ -22,16 +22,15 @@ export default function LoginPage() {
     if (error) {
       setMessage('خطأ في تسجيل الدخول: ' + error.message)
     } else {
-      setMessage('تم تسجيل الدخول بنجاح')
       window.location.href = '/dashboard'
     }
     setLoading(false)
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4">
+    <div className="min-h-screen flex items-center justify-center p-4 bg-gray-50">
       <div className="card w-full max-w-md">
-        <h1 className="text-2xl font-semibold text-burgundy-900 mb-6 text-center">
+        <h1 className="text-2xl font-semibold text-primary-900 mb-6 text-center">
           تسجيل الدخول
         </h1>
         <form onSubmit={handleLogin} className="space-y-4">
@@ -41,7 +40,7 @@ export default function LoginPage() {
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full px-4 py-3 rounded-xl border border-burgundy-100 focus:outline-none focus:ring-2 focus:ring-burgundy-500"
+              className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-primary-500"
               required
             />
           </div>
@@ -51,17 +50,17 @@ export default function LoginPage() {
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full px-4 py-3 rounded-xl border border-burgundy-100 focus:outline-none focus:ring-2 focus:ring-burgundy-500"
+              className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-primary-500"
               required
             />
           </div>
           {message && (
-            <p className="text-sm text-center text-burgundy-700">{message}</p>
+            <p className="text-sm text-center text-red-600">{message}</p>
           )}
           <button
             type="submit"
             disabled={loading}
-            className="w-full bg-burgundy-700 hover:bg-burgundy-900 text-white py-3 rounded-xl font-medium transition"
+            className="w-full btn-primary py-3"
           >
             {loading ? 'جاري الدخول...' : 'دخول'}
           </button>

@@ -61,7 +61,10 @@ export default function Navbar() {
 
       <div className="p-4 border-t border-primary-800">
         <button
-          onClick={() => supabase.auth.signOut()}
+          onClick={async () => {
+            await supabase.auth.signOut()
+            window.location.href = '/'
+          }}
           className="flex items-center gap-3 px-4 py-3 rounded-xl text-sm text-primary-100 hover:bg-primary-800 w-full"
         >
           <LogOut size={18} />
