@@ -109,6 +109,56 @@ export default function OrdersList() {
     return `https://wa.me/966${clean}`
   }
 
+  const saveNewOrder = async () => {
+    if (!clientName || !details) return
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) return
+
+    let clientId
+    const { data: existing } = await supabase
+      .from('clients')
+      .select('id')
+      .eq('name', clientName)
+      .eq('user_id', user.id)
+      .maybeSingle()
+
+    if (existing) {
+      clientId = existing.id
+    } else {
+      const { data: newClient } = await supabase
+        .from('clients')
+        .insert({ name: clientName, phone, user_id: user.id })
+        .select('id')
+        .single()
+      clientId = newClient?.id
+    }
+
+    if (!clientId) return
+
+    const { data: order } = await supabase.from('orders').insert({
+      client_id: clientId,
+      user_id: user.id,
+      details,
+      pickup_date: pickupDate || null,
+      delivery_date: deliveryDate || null,
+      total_amount: parseFloat(totalAmount) || 0,
+      priority,
+      status,
+    }).select('id').single()
+
+    if (order && parseFloat(paidNow) > 0) {
+      await supabase.from('payments').insert({
+        order_id: order.id,
+        amount: parseFloat(paidNow),
+        payment_date: new Date().toISOString().split('T')[0],
+      })
+    }
+
+    setShowAdd(false)
+    setClientName(''); setPhone(''); setDetails(''); setPickupDate(''); setDeliveryDate(''); setTotalAmount(''); setPaidNow('')
+    loadOrders()
+  }
+
   const addPayment = async () => {
     if (!paymentOrder || !payAmount) return
     const amount = parseFloat(payAmount)
