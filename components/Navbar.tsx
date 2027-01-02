@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { clearRemember, syncSecureSession } from '@/lib/remember'
-import { LayoutDashboard, List, Plus, BarChart3, LogOut, X } from 'lucide-react'
+import { LayoutDashboard, List, Plus, BarChart3, LogOut, Menu, X } from 'lucide-react'
 
 export default function Navbar() {
   const pathname = usePathname()
@@ -53,10 +53,10 @@ export default function Navbar() {
       {!open && (
         <button
           onClick={() => setOpen(true)}
-          className="fixed top-4 right-4 z-50 bg-[#070b14] p-1 rounded-2xl shadow-lg"
+          className="fixed top-4 right-4 z-50 bg-[#121d31] text-white p-2.5 rounded-xl shadow-lg"
           aria-label="فتح القائمة"
         >
-          <img src="/logo-white.png" alt="نظام العملاء" className="h-10 w-16 object-contain" />
+          <Menu size={20} />
         </button>
       )}
 
@@ -73,9 +73,9 @@ export default function Navbar() {
           ${open ? 'w-64' : 'w-0'}
           max-md:fixed max-md:top-0 max-md:right-0`}
       >
-        <div className="px-4 pt-4 pb-3 border-b border-white/10 flex items-start justify-between gap-2">
-          <img src="/logo-white.png" alt="نظام العملاء" className="h-16 w-full object-contain object-right" />
-          <button onClick={() => setOpen(false)} className="text-blue-100 hover:text-white mt-1" aria-label="إغلاق">
+        <div className="relative px-10 pt-5 pb-4 border-b border-white/10">
+          <img src="/logo-white.png" alt="نظام العملاء" className="h-11 mx-auto object-contain" />
+          <button onClick={() => setOpen(false)} className="absolute top-3 left-3 text-blue-100 hover:text-white" aria-label="إغلاق">
             <X size={18} />
           </button>
         </div>
