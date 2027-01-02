@@ -1,18 +1,42 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
+import { rememberEnabled, setRememberEnabled, syncSecureSession, wipeLegacyPassword } from '@/lib/remember'
 
 export default function LoginPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [remember, setRemember] = useState(true)
   const [loading, setLoading] = useState(false)
+  const [booting, setBooting] = useState(true)
   const [message, setMessage] = useState('')
+
+  useEffect(() => {
+    let cancelled = false
+    const openSaved = async () => {
+      wipeLegacyPassword()
+      setRemember(rememberEnabled())
+      const { data } = await supabase.auth.getSession()
+      if (cancelled) return
+      if (data.session) {
+        syncSecureSession()
+        window.location.replace('/dashboard')
+        return
+      }
+      setBooting(false)
+    }
+    openSaved()
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault()
     setLoading(true)
     setMessage('')
+    setRememberEnabled(remember)
 
     const { error } = await supabase.auth.signInWithPassword({
       email,
@@ -21,10 +45,20 @@ export default function LoginPage() {
 
     if (error) {
       setMessage('خطأ في تسجيل الدخول: ' + error.message)
-    } else {
-      window.location.href = '/dashboard'
+      setLoading(false)
+      return
     }
-    setLoading(false)
+
+    syncSecureSession()
+    window.location.href = '/dashboard'
+  }
+
+  if (booting) {
+    return (
+      <div className="min-h-screen flex items-center justify-center p-4 bg-gray-50">
+        <p className="text-primary-900">جاري التحقق من الجلسة...</p>
+      </div>
+    )
   }
 
   return (
@@ -54,13 +88,22 @@ export default function LoginPage() {
               required
             />
           </div>
+          <label className="flex items-center gap-2 text-sm text-gray-700">
+            <input
+              type="checkbox"
+              checked={remember}
+              onChange={(e) => setRemember(e.target.checked)}
+              className="w-4 h-4"
+            />
+            حفظ الجلسة على هذا الجهاز
+          </label>
           {message && (
             <p className="text-sm text-center text-red-600">{message}</p>
           )}
           <button
             type="submit"
             disabled={loading}
-            className="w-full btn-primary py-3"
+            className="w-full bg-primary-700 hover:bg-primary-800 text-white py-3 rounded-xl font-medium transition disabled:opacity-60"
           >
             {loading ? 'جاري الدخول...' : 'دخول'}
           </button>
