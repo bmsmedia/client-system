@@ -51,13 +51,16 @@ export default function Navbar() {
   return (
     <>
       {!open && (
-        <button
-          onClick={() => setOpen(true)}
-          className="fixed top-4 right-4 z-50 bg-[#121d31] text-white p-2.5 rounded-xl shadow-lg"
-          aria-label="فتح القائمة"
-        >
-          <Menu size={20} />
-        </button>
+        <div className="shrink-0 w-14 sticky top-0 h-screen">
+          <button
+            onClick={() => setOpen(true)}
+            className="mt-4 mr-3 text-white p-2.5 rounded-xl shadow-sm"
+            style={{ backgroundColor: '#1d4ed8' }}
+            aria-label="فتح القائمة"
+          >
+            <Menu size={20} />
+          </button>
+        </div>
       )}
 
       {open && (
