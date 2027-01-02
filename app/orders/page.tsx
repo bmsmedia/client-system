@@ -9,6 +9,26 @@ import { ClientRow, isSaudiMobile, phoneOwner } from '@/lib/phone'
 const STATUSES = ['جاري التصميم', 'قيد التنفيذ', 'تم التنفيذ', 'تم التسليم']
 const PRIORITIES = ['عاجل', 'عادي', 'منخفض']
 
+const priorityColor: Record<string, string> = {
+  'عاجل': '#dc2626',
+  'عادي': '#2563eb',
+  'منخفض': '#94a3b8',
+}
+
+const statusColor: Record<string, string> = {
+  'جاري التصميم': '#ffedd5',
+  'قيد التنفيذ': '#dbeafe',
+  'تم التنفيذ': '#e0e7ff',
+  'تم التسليم': '#dcfce7',
+}
+
+function orderRowStyle(order: { status?: string; priority?: string }) {
+  return {
+    backgroundColor: statusColor[order.status || ''] || '#ffffff',
+    boxShadow: `inset -5px 0 0 ${priorityColor[order.priority || ''] || '#2563eb'}`,
+  }
+}
+
 const statusOrder: Record<string, number> = {
   'جاري التصميم': 1,
   'قيد التنفيذ': 2,
@@ -159,10 +179,15 @@ export default function OrdersList() {
   }
 
   const deleteOrder = async (id: string) => {
-    if (!confirm('هل أنت متأكد من حذف هذا الطلب؟')) return
-    const { error } = await supabase.from('orders').delete().eq('id', id)
-    if (error) {
-      alert('تعذر حذف الطلب')
+    if (!confirm('هل أنت متأكد من حذف هذا الطلب؟ سيُحذف من السجل ولن يظهر في الإكسل.')) return
+    const { error: payError } = await supabase.from('payments').delete().eq('order_id', id)
+    if (payError) {
+      alert('تعذر حذف دفعات الطلب، لذلك بقي الطلب في السجل')
+      return
+    }
+    const { data, error } = await supabase.from('orders').delete().eq('id', id).select('id')
+    if (error || !data?.length) {
+      alert('تعذر حذف الطلب من السجل')
       return
     }
     setOrders(orders.filter(o => o.id !== id))
@@ -372,7 +397,7 @@ export default function OrdersList() {
             </thead>
             <tbody>
               {filtered.map((order) => (
-                <tr key={order.id} className="border-b border-gray-50 hover:bg-blue-50/40">
+                <tr key={order.id} className="border-b border-white/60" style={orderRowStyle(order)}>
                   <td className="py-4 px-3 font-medium whitespace-nowrap">{order.clients?.name || '-'}</td>
                   <td className="py-4 px-3 min-w-[220px]">{order.details || '-'}</td>
                   <td className="py-4 px-3 whitespace-nowrap">{order.delivery_date || '-'}</td>
