@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { clearRemember, syncSecureSession } from '@/lib/remember'
-import { LayoutDashboard, List, Plus, Download, LogOut, Menu, X } from 'lucide-react'
+import { LayoutDashboard, List, Plus, BarChart3, LogOut, Menu, X } from 'lucide-react'
 
 export default function Navbar() {
   const pathname = usePathname()

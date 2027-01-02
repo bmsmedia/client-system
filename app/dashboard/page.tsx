@@ -5,7 +5,7 @@ import { clearRemember } from '@/lib/remember'
 import { supabase } from '@/lib/supabase'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { Plus, List, Download } from 'lucide-react'
+import { Plus, List, BarChart3 } from 'lucide-react'
 
 export default function Dashboard() {
   const router = useRouter()
