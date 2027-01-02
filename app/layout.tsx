@@ -22,7 +22,7 @@ export default function RootLayout({
   return (
     <html lang="ar" dir="rtl">
       <body className={`${arabic.className} min-h-screen bg-gray-50`}>
-        <div className="min-h-screen flex">
+        <div className="min-h-screen flex flex-col md:flex-row">
           <Navbar />
           <main className="flex-1 min-w-0 min-h-screen">{children}</main>
         </div>

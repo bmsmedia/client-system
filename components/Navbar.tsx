@@ -51,10 +51,10 @@ export default function Navbar() {
   return (
     <>
       {!open && (
-        <div className="shrink-0 w-14 sticky top-0 h-screen">
+        <div className="shrink-0 sticky top-0 z-30 flex h-14 w-full items-center bg-gray-50 px-4 md:block md:h-screen md:w-14 md:bg-transparent md:px-0">
           <button
             onClick={() => setOpen(true)}
-            className="mt-4 mr-3 text-white p-2.5 rounded-xl shadow-sm"
+            className="text-white p-2.5 rounded-xl shadow-sm md:mt-4 md:mr-3"
             style={{ backgroundColor: '#1d4ed8' }}
             aria-label="فتح القائمة"
           >

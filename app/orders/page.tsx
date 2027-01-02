@@ -379,7 +379,7 @@ export default function OrdersList() {
         </button>
       </div>
 
-      <div className="flex flex-wrap gap-2 mb-4">
+      <div className="grid grid-cols-2 gap-2 mb-4 sm:flex sm:flex-wrap">
         <FilterChip on={onlyUrgent} onClick={() => setOnlyUrgent((v) => !v)} label="عاجل" />
         <FilterChip on={onlyBalance} onClick={() => setOnlyBalance((v) => !v)} label="عليه مبلغ" />
         <FilterChip on={onlyOpen} onClick={() => setOnlyOpen((v) => !v)} label="لم يُسلّم" />
@@ -641,7 +641,7 @@ function FilterChip({ on, onClick, label }: { on: boolean; onClick: () => void; 
       type="button"
       onClick={onClick}
       style={on ? { backgroundColor: '#1d4ed8', color: '#ffffff', borderColor: '#1d4ed8' } : { backgroundColor: '#ffffff', color: '#121d31' }}
-      className="px-4 py-2 rounded-xl border text-sm font-medium"
+      className="w-full sm:w-auto px-4 py-2 rounded-xl border text-sm font-medium text-center"
     >
       {label}
     </button>
