@@ -19,11 +19,13 @@ const FIELDS = [
 
 type FieldKey = (typeof FIELDS)[number]['key']
 
-const statusColor: Record<string, string> = {
-  'جاري التصميم': '#ffedd5',
-  'قيد التنفيذ': '#dbeafe',
-  'تم التنفيذ': '#e0e7ff',
-  'تم التسليم': '#dcfce7',
+function reportRowStyle(order: { status?: string; priority?: string }) {
+  const delivered = order.status === 'تم التسليم'
+  const urgent = order.priority === 'عاجل'
+  if (delivered && urgent) return { backgroundColor: '#dcfce7', boxShadow: 'inset -5px 0 0 #dc2626' }
+  if (delivered) return { backgroundColor: '#dcfce7' }
+  if (urgent) return { backgroundColor: '#fee2e2' }
+  return { backgroundColor: '#ffffff' }
 }
 
 function localDate(date: Date) {
@@ -213,7 +215,7 @@ export default function ReportsPage() {
             </thead>
             <tbody>
               {orders.map((order) => (
-                <tr key={order.id} style={{ backgroundColor: statusColor[order.status] || '#ffffff' }}>
+                <tr key={order.id} style={reportRowStyle(order)}>
                   {visible.map((field) => (
                     <td key={field.key} className="py-3 px-3 align-top">{cell(order, field.key)}</td>
                   ))}

@@ -55,8 +55,8 @@ export default function LoginPage() {
 
   if (booting) {
     return (
-      <div className="min-h-screen flex items-center justify-center p-4 bg-gray-50">
-        <p className="text-primary-900">جاري التحقق من الجلسة...</p>
+      <div className="min-h-screen flex items-center justify-center p-4 bg-[#070b14]">
+        <img src="/logo-white.png" alt="نظام العملاء" className="h-24 w-auto max-w-full object-contain" />
       </div>
     )
   }
@@ -64,6 +64,7 @@ export default function LoginPage() {
   return (
     <div className="min-h-screen flex items-center justify-center p-4 bg-gray-50">
       <div className="card w-full max-w-md">
+        <img src="/logo-color.png" alt="نظام العملاء" className="w-full h-24 object-contain mb-5" />
         <h1 className="text-2xl font-semibold text-primary-900 mb-6 text-center">
           تسجيل الدخول
         </h1>

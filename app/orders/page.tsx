@@ -9,24 +9,13 @@ import { ClientRow, isSaudiMobile, phoneOwner } from '@/lib/phone'
 const STATUSES = ['جاري التصميم', 'قيد التنفيذ', 'تم التنفيذ', 'تم التسليم']
 const PRIORITIES = ['عاجل', 'عادي', 'منخفض']
 
-const priorityColor: Record<string, string> = {
-  'عاجل': '#dc2626',
-  'عادي': '#2563eb',
-  'منخفض': '#94a3b8',
-}
-
-const statusColor: Record<string, string> = {
-  'جاري التصميم': '#ffedd5',
-  'قيد التنفيذ': '#dbeafe',
-  'تم التنفيذ': '#e0e7ff',
-  'تم التسليم': '#dcfce7',
-}
-
 function orderRowStyle(order: { status?: string; priority?: string }) {
-  return {
-    backgroundColor: statusColor[order.status || ''] || '#ffffff',
-    boxShadow: `inset -5px 0 0 ${priorityColor[order.priority || ''] || '#2563eb'}`,
-  }
+  const delivered = order.status === 'تم التسليم'
+  const urgent = order.priority === 'عاجل'
+  if (delivered && urgent) return { backgroundColor: '#dcfce7', boxShadow: 'inset -5px 0 0 #dc2626' }
+  if (delivered) return { backgroundColor: '#dcfce7' }
+  if (urgent) return { backgroundColor: '#fee2e2' }
+  return { backgroundColor: '#ffffff' }
 }
 
 const statusOrder: Record<string, number> = {
@@ -76,6 +65,10 @@ export default function OrdersList() {
   const [editing, setEditing] = useState<any>(null)
   const [saving, setSaving] = useState(false)
   const [clients, setClients] = useState<ClientRow[]>([])
+  const [onlyUrgent, setOnlyUrgent] = useState(false)
+  const [onlyBalance, setOnlyBalance] = useState(false)
+  const [onlyOpen, setOnlyOpen] = useState(false)
+  const [hideDelivered, setHideDelivered] = useState(false)
 
   useEffect(() => {
     const start = async () => {
@@ -146,6 +139,10 @@ export default function OrdersList() {
       )
     }
 
+    if (onlyUrgent) result = result.filter(o => o.priority === 'عاجل')
+    if (onlyBalance) result = result.filter(o => Number(o.remaining) > 0)
+    if (onlyOpen || hideDelivered) result = result.filter(o => o.status !== 'تم التسليم')
+
     result.sort((a, b) => {
       if (sortBy === 'date') {
         const da = a.delivery_date || a.created_at || ''
@@ -164,7 +161,7 @@ export default function OrdersList() {
     })
 
     setFiltered(result)
-  }, [search, orders, sortBy])
+  }, [search, orders, sortBy, onlyUrgent, onlyBalance, onlyOpen, hideDelivered])
 
   const updateStatus = async (id: string, newStatus: string) => {
     const prev = orders
@@ -201,12 +198,27 @@ export default function OrdersList() {
     setOrders(orders.filter(o => o.id !== id))
   }
 
-  const getWhatsAppLink = (phone: string) => {
+  const getWhatsAppLink = (order: { clients?: { phone?: string }; details?: string; delivery_date?: string; remaining?: number }) => {
+    const phone = order.clients?.phone
     if (!phone) return '#'
     let clean = phone.replace(/\D/g, '')
     if (clean.startsWith('0')) clean = clean.slice(1)
-    if (clean.startsWith('966')) return `https://wa.me/${clean}`
-    return `https://wa.me/966${clean}`
+    if (!clean.startsWith('966')) clean = `966${clean}`
+    const text = [
+      'السلام عليكم',
+      `الطلب: ${order.details || '-'}`,
+      `موعد التسليم: ${order.delivery_date || 'غير محدد'}`,
+      `المتبقي: ${order.remaining ?? 0} ر.س`,
+    ].join('\n')
+    return `https://wa.me/${clean}?text=${encodeURIComponent(text)}`
+  }
+
+  const deliveryHint = (order: { delivery_date?: string; status?: string }) => {
+    if (!order.delivery_date || order.status === 'تم التسليم') return ''
+    const today = todayRiyadh()
+    if (order.delivery_date < today) return 'متأخر'
+    if (order.delivery_date === today) return 'اليوم'
+    return ''
   }
 
   const saveNewOrder = async () => {
@@ -367,6 +379,12 @@ export default function OrdersList() {
         </button>
       </div>
 
+      <div className="flex flex-wrap gap-2 mb-4">
+        <FilterChip on={onlyUrgent} onClick={() => setOnlyUrgent((v) => !v)} label="عاجل" />
+        <FilterChip on={onlyBalance} onClick={() => setOnlyBalance((v) => !v)} label="عليه مبلغ" />
+        <FilterChip on={onlyOpen} onClick={() => setOnlyOpen((v) => !v)} label="لم يُسلّم" />
+        <FilterChip on={hideDelivered} onClick={() => setHideDelivered((v) => !v)} label={hideDelivered ? 'إظهار المسلّم' : 'إخفاء المسلّم'} />
+      </div>
       <div className="flex flex-col sm:flex-row gap-3 mb-5">
         <input
           value={search}
@@ -406,7 +424,19 @@ export default function OrdersList() {
                 <tr key={order.id} className="border-b border-white/60" style={orderRowStyle(order)}>
                   <td className="py-4 px-3 font-medium whitespace-nowrap">{order.clients?.name || '-'}</td>
                   <td className="py-4 px-3 min-w-[220px]">{order.details || '-'}</td>
-                  <td className="py-4 px-3 whitespace-nowrap">{order.delivery_date || '-'}</td>
+                  <td className="py-4 px-3 whitespace-nowrap">
+                    <div>{order.delivery_date || '-'}</div>
+                    {deliveryHint(order) && (
+                      <span
+                        className="inline-block mt-1 text-xs font-medium px-2 py-0.5 rounded-full"
+                        style={deliveryHint(order) === 'متأخر'
+                          ? { backgroundColor: '#fee2e2', color: '#b91c1c' }
+                          : { backgroundColor: '#fef3c7', color: '#92400e' }}
+                      >
+                        {deliveryHint(order)}
+                      </span>
+                    )}
+                  </td>
                   <td className="py-4 px-3 whitespace-nowrap">{order.total_amount} ر.س</td>
                   <td className="py-4 px-3 font-medium text-primary-700 whitespace-nowrap">{order.remaining} ر.س</td>
                   <td className="py-4 px-3">
@@ -423,7 +453,7 @@ export default function OrdersList() {
                     <select
                       value={order.status || 'جاري التصميم'}
                       onChange={(e) => updateStatus(order.id, e.target.value)}
-                      style={{ backgroundColor: '#fff7ed', color: '#9a3412', border: '1px solid #fdba74' }}
+                      style={{ backgroundColor: '#ffffff', color: '#121d31', border: '1px solid #cbd5e1' }}
                       className="text-xs px-2 py-1.5 rounded-lg cursor-pointer"
                     >
                       {STATUSES.map(s => <option key={s}>{s}</option>)}
@@ -431,7 +461,7 @@ export default function OrdersList() {
                   </td>
                   <td className="py-4 px-3 text-center">
                     {order.clients?.phone ? (
-                      <a href={getWhatsAppLink(order.clients.phone)} target="_blank" rel="noopener noreferrer" className="text-green-600 hover:text-green-800 inline-block" title="واتساب">
+                      <a href={getWhatsAppLink(order)} target="_blank" rel="noopener noreferrer" className="text-green-600 hover:text-green-800 inline-block" title="رسالة واتساب جاهزة">
                         <MessageCircle size={18} />
                       </a>
                     ) : <span className="text-gray-300">-</span>}
@@ -602,6 +632,19 @@ export default function OrdersList() {
         </Modal>
       )}
     </div>
+  )
+}
+
+function FilterChip({ on, onClick, label }: { on: boolean; onClick: () => void; label: string }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      style={on ? { backgroundColor: '#1d4ed8', color: '#ffffff', borderColor: '#1d4ed8' } : { backgroundColor: '#ffffff', color: '#121d31' }}
+      className="px-4 py-2 rounded-xl border text-sm font-medium"
+    >
+      {label}
+    </button>
   )
 }
 

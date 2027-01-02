@@ -11,6 +11,7 @@ const arabic = IBM_Plex_Sans_Arabic({
 export const metadata: Metadata = {
   title: 'نظام إدارة العملاء',
   description: 'نظام إدارة عملاء وطلبات لمصمم جرافيك',
+  icons: { icon: '/logo-color.png' },
 }
 
 export default function RootLayout({

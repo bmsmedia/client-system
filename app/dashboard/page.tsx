@@ -17,6 +17,7 @@ export default function Dashboard() {
     remaining: 0,
     inProgress: 0,
   })
+  const [todayStats, setTodayStats] = useState({ dueToday: 0, urgent: 0, remaining: 0 })
   const [recentOrders, setRecentOrders] = useState<any[]>([])
 
   useEffect(() => {
@@ -71,6 +72,30 @@ export default function Dashboard() {
       .order('created_at', { ascending: false })
       .limit(10)
     setRecentOrders(recent || [])
+
+    const today = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Riyadh',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(new Date())
+    const { data: allOrders } = await supabase.from('orders').select('id, status, priority, delivery_date, total_amount')
+    const { data: allPayments } = await supabase.from('payments').select('order_id, amount')
+    const paidByOrder = new Map<string, number>()
+    ;(allPayments || []).forEach((payment) => {
+      paidByOrder.set(payment.order_id, (paidByOrder.get(payment.order_id) || 0) + (Number(payment.amount) || 0))
+    })
+    let dueToday = 0
+    let urgent = 0
+    let remainingNow = 0
+    ;(allOrders || []).forEach((order) => {
+      const left = Math.max((Number(order.total_amount) || 0) - (paidByOrder.get(order.id) || 0), 0)
+      remainingNow += left
+      if (order.status === 'تم التسليم') return
+      if (order.delivery_date === today) dueToday += 1
+      if (order.priority === 'عاجل') urgent += 1
+    })
+    setTodayStats({ dueToday, urgent, remaining: remainingNow })
   }
 
   const logout = async () => {
@@ -93,6 +118,15 @@ export default function Dashboard() {
         <button onClick={logout} className="text-sm text-primary-700 hover:text-primary-900">
           تسجيل الخروج
         </button>
+      </div>
+
+      <div className="mb-10">
+        <h2 className="text-lg md:text-xl font-medium text-primary-900 mb-5">ملخص اليوم</h2>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 md:gap-4">
+          <StatCard title="يتسلم اليوم" value={todayStats.dueToday} />
+          <StatCard title="طلبات عاجلة" value={todayStats.urgent} />
+          <StatCard title="المتبقي الآن" value={`${todayStats.remaining.toLocaleString()} ر.س`} highlight />
+        </div>
       </div>
 
       <div className="mb-10">
