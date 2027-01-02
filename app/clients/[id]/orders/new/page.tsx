@@ -8,7 +8,6 @@ export default function NewOrder() {
   const params = useParams()
   const router = useRouter()
   const [details, setDetails] = useState('')
-  const [pickupDate, setPickupDate] = useState('')
   const [deliveryDate, setDeliveryDate] = useState('')
   const [totalAmount, setTotalAmount] = useState('')
   const [jobType, setJobType] = useState('')
@@ -27,7 +26,7 @@ export default function NewOrder() {
       client_id: params.id,
       user_id: user.id,
       details,
-      pickup_date: pickupDate || null,
+      pickup_date: new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Riyadh', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()),
       delivery_date: deliveryDate || null,
       total_amount: parseFloat(totalAmount) || 0,
       job_type: jobType,
@@ -60,15 +59,9 @@ export default function NewOrder() {
           />
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <label className="block text-sm font-medium mb-2">موعد الاستلام</label>
-            <input type="date" value={pickupDate} onChange={(e) => setPickupDate(e.target.value)} className="w-full px-4 py-3 rounded-xl border border-burgundy-100" />
-          </div>
-          <div>
-            <label className="block text-sm font-medium mb-2">موعد التسليم</label>
-            <input type="date" value={deliveryDate} onChange={(e) => setDeliveryDate(e.target.value)} className="w-full px-4 py-3 rounded-xl border border-burgundy-100" />
-          </div>
+        <div>
+          <label className="block text-sm font-medium mb-2">موعد التسليم</label>
+          <input type="date" value={deliveryDate} onChange={(e) => setDeliveryDate(e.target.value)} className="w-full px-4 py-3 rounded-xl border border-burgundy-100" />
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

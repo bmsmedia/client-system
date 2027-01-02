@@ -8,7 +8,6 @@ export default function EditOrder() {
   const params = useParams()
   const router = useRouter()
   const [details, setDetails] = useState('')
-  const [pickupDate, setPickupDate] = useState('')
   const [deliveryDate, setDeliveryDate] = useState('')
   const [totalAmount, setTotalAmount] = useState('')
   const [status, setStatus] = useState('قيد التنفيذ')
@@ -25,7 +24,6 @@ export default function EditOrder() {
     const { data } = await supabase.from('orders').select('*').eq('id', params.orderId).single()
     if (data) {
       setDetails(data.details || '')
-      setPickupDate(data.pickup_date || '')
       setDeliveryDate(data.delivery_date || '')
       setTotalAmount(data.total_amount?.toString() || '')
       setStatus(data.status || 'قيد التنفيذ')
@@ -40,7 +38,6 @@ export default function EditOrder() {
     e.preventDefault()
     const { error } = await supabase.from('orders').update({
       details,
-      pickup_date: pickupDate || null,
       delivery_date: deliveryDate || null,
       total_amount: parseFloat(totalAmount) || 0,
       status,
@@ -61,15 +58,9 @@ export default function EditOrder() {
           <label className="block text-sm mb-1">التفاصيل</label>
           <textarea value={details} onChange={(e) => setDetails(e.target.value)} rows={4} className="w-full px-4 py-3 rounded-xl border" />
         </div>
-        <div className="grid md:grid-cols-2 gap-4">
-          <div>
-            <label className="block text-sm mb-1">موعد الاستلام</label>
-            <input type="date" value={pickupDate} onChange={(e) => setPickupDate(e.target.value)} className="w-full px-4 py-3 rounded-xl border" />
-          </div>
-          <div>
-            <label className="block text-sm mb-1">موعد التسليم</label>
-            <input type="date" value={deliveryDate} onChange={(e) => setDeliveryDate(e.target.value)} className="w-full px-4 py-3 rounded-xl border" />
-          </div>
+        <div>
+          <label className="block text-sm mb-1">موعد التسليم</label>
+          <input type="date" value={deliveryDate} onChange={(e) => setDeliveryDate(e.target.value)} className="w-full px-4 py-3 rounded-xl border" />
         </div>
         <div className="grid md:grid-cols-2 gap-4">
           <div>

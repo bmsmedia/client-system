@@ -86,7 +86,7 @@ export default function OrderDetail() {
           <div>الحالة: <span className="font-medium">{order.status}</span></div>
           <div>الأولوية: {order.priority}</div>
           <div>نسبة الإنجاز: {order.progress || 0}%</div>
-          <div>موعد الاستلام: {order.pickup_date || '-'}</div>
+          <div>تاريخ الطلب: {String(order.created_at || order.pickup_date || '-').slice(0, 10)}</div>
           <div>موعد التسليم: {order.delivery_date || '-'}</div>
           <div>نوع الشغل: {order.job_type || '-'}</div>
           <div>المبلغ الإجمالي: {order.total_amount} ر.س</div>

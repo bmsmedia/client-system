@@ -46,12 +46,20 @@ const emptyForm = {
   clientName: '',
   phone: '',
   details: '',
-  pickupDate: '',
   deliveryDate: '',
   totalAmount: '',
   paidNow: '',
   priority: 'عادي',
   status: 'جاري التصميم',
+}
+
+function todayRiyadh() {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Riyadh',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date())
 }
 
 export default function OrdersList() {
@@ -246,7 +254,7 @@ export default function OrdersList() {
       client_id: clientId,
       user_id: user.id,
       details: form.details,
-      pickup_date: form.pickupDate || null,
+      pickup_date: todayRiyadh(),
       delivery_date: form.deliveryDate || null,
       total_amount: parseFloat(form.totalAmount) || 0,
       priority: form.priority,
@@ -282,7 +290,6 @@ export default function OrdersList() {
       clientName: order.clients?.name || '',
       phone: order.clients?.phone || '',
       details: order.details || '',
-      pickupDate: order.pickup_date || '',
       deliveryDate: order.delivery_date || '',
       totalAmount: order.total_amount ?? '',
       priority: order.priority || 'عادي',
@@ -296,7 +303,6 @@ export default function OrdersList() {
     setSaving(true)
     const { error } = await supabase.from('orders').update({
       details: editing.details,
-      pickup_date: editing.pickupDate || null,
       delivery_date: editing.deliveryDate || null,
       total_amount: parseFloat(editing.totalAmount) || 0,
       priority: editing.priority,
@@ -467,14 +473,9 @@ export default function OrdersList() {
             <Labeled label="تفاصيل الطلب *">
               <textarea value={form.details} onChange={(e) => field('details', e.target.value)} rows={3} className="w-full px-4 py-3 rounded-xl" />
             </Labeled>
-            <div className="grid sm:grid-cols-2 gap-3">
-              <Labeled label="موعد الاستلام">
-                <input type="date" value={form.pickupDate} onChange={(e) => field('pickupDate', e.target.value)} className="w-full px-4 py-3 rounded-xl" />
-              </Labeled>
-              <Labeled label="موعد التسليم">
-                <input type="date" value={form.deliveryDate} onChange={(e) => field('deliveryDate', e.target.value)} className="w-full px-4 py-3 rounded-xl" />
-              </Labeled>
-            </div>
+            <Labeled label="موعد التسليم">
+              <input type="date" value={form.deliveryDate} onChange={(e) => field('deliveryDate', e.target.value)} className="w-full px-4 py-3 rounded-xl" />
+            </Labeled>
             <div className="grid sm:grid-cols-3 gap-3">
               <Labeled label="المبلغ الإجمالي">
                 <input type="number" value={form.totalAmount} onChange={(e) => field('totalAmount', e.target.value)} className="w-full px-4 py-3 rounded-xl" />
@@ -519,14 +520,9 @@ export default function OrdersList() {
             <Labeled label="تفاصيل الطلب">
               <textarea value={editing.details} onChange={(e) => setEditing({ ...editing, details: e.target.value })} rows={3} className="w-full px-4 py-3 rounded-xl" />
             </Labeled>
-            <div className="grid sm:grid-cols-2 gap-3">
-              <Labeled label="موعد الاستلام">
-                <input type="date" value={editing.pickupDate || ''} onChange={(e) => setEditing({ ...editing, pickupDate: e.target.value })} className="w-full px-4 py-3 rounded-xl" />
-              </Labeled>
-              <Labeled label="موعد التسليم">
-                <input type="date" value={editing.deliveryDate || ''} onChange={(e) => setEditing({ ...editing, deliveryDate: e.target.value })} className="w-full px-4 py-3 rounded-xl" />
-              </Labeled>
-            </div>
+            <Labeled label="موعد التسليم">
+              <input type="date" value={editing.deliveryDate || ''} onChange={(e) => setEditing({ ...editing, deliveryDate: e.target.value })} className="w-full px-4 py-3 rounded-xl" />
+            </Labeled>
             <div className="grid sm:grid-cols-3 gap-3">
               <Labeled label="المبلغ">
                 <input type="number" value={editing.totalAmount} onChange={(e) => setEditing({ ...editing, totalAmount: e.target.value })} className="w-full px-4 py-3 rounded-xl" />
@@ -572,7 +568,7 @@ export default function OrdersList() {
               <Info label="الأولوية" value={selectedOrder.priority || 'عادي'} />
               <Info label="الحالة" value={selectedOrder.status} />
               <Info label="موعد التسليم" value={selectedOrder.delivery_date || '-'} />
-              <Info label="موعد الاستلام" value={selectedOrder.pickup_date || '-'} />
+              <Info label="تاريخ الطلب" value={String(selectedOrder.created_at || selectedOrder.pickup_date || '-').slice(0, 10)} />
             </div>
           </div>
           <div className="flex gap-3 mt-8">

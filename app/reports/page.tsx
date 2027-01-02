@@ -9,7 +9,7 @@ const FIELDS = [
   { key: 'details', label: 'تفاصيل الطلب' },
   { key: 'status', label: 'الحالة' },
   { key: 'priority', label: 'الأولوية' },
-  { key: 'pickup', label: 'موعد الاستلام' },
+  { key: 'created', label: 'تاريخ الطلب' },
   { key: 'delivery', label: 'موعد التسليم' },
   { key: 'total', label: 'المبلغ' },
   { key: 'paid', label: 'المدفوع' },
@@ -40,7 +40,15 @@ function monthRange(offset = 0) {
 }
 
 function dayOf(value?: string | null) {
-  return value ? String(value).slice(0, 10) : ''
+  if (!value) return ''
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return String(value).slice(0, 10)
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Riyadh',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(date)
 }
 
 export default function ReportsPage() {
@@ -80,9 +88,9 @@ export default function ReportsPage() {
     }
 
     const ranged = data.filter((order) => {
-      const days = [dayOf(order.created_at), dayOf(order.delivery_date), dayOf(order.pickup_date)].filter(Boolean)
-      if (!days.length) return !from && !to
-      return days.some((day) => (!from || day >= from) && (!to || day <= to))
+      const day = dayOf(order.created_at)
+      if (!day) return false
+      return (!from || day >= from) && (!to || day <= to)
     }).map((order) => {
       const total = Number(order.total_amount) || 0
       const paid = paidByOrder.get(order.id) || 0
@@ -128,7 +136,7 @@ export default function ReportsPage() {
     if (key === 'details') return order.details || '-'
     if (key === 'status') return order.status || '-'
     if (key === 'priority') return order.priority || '-'
-    if (key === 'pickup') return order.pickup_date || '-'
+    if (key === 'created') return dayOf(order.created_at) || '-'
     if (key === 'delivery') return order.delivery_date || '-'
     if (key === 'total') return `${Number(order.total_amount) || 0} ر.س`
     if (key === 'paid') return `${order.paid} ر.س`
@@ -139,7 +147,7 @@ export default function ReportsPage() {
   return (
     <div className="min-h-screen p-4 md:p-8">
       <h1 className="text-2xl md:text-3xl font-semibold text-[#121d31] mb-2">التقارير</h1>
-      <p className="text-sm text-gray-500 mb-6">حدد المدة، وبعدين اختر التفاصيل اللي تبيها تظهر في التقرير.</p>
+      <p className="text-sm text-gray-500 mb-6">حدد المدة حسب تاريخ إنشاء الطلب، وبعدين اختر التفاصيل اللي تبيها تظهر في التقرير.</p>
 
       <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 md:p-6 mb-5">
         <div className="flex flex-wrap gap-2 mb-4">
