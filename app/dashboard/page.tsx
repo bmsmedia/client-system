@@ -115,9 +115,9 @@ export default function Dashboard() {
           <List className="mx-auto mb-3 text-primary-700" size={28} />
           <p className="font-medium text-primary-900 text-base md:text-lg">كل الطلبات</p>
         </Link>
-        <Link href="/backup" className="card hover:shadow-md text-center block py-10">
-          <Download className="mx-auto mb-3 text-primary-700" size={28} />
-          <p className="font-medium text-primary-900 text-base md:text-lg">نسخة احتياطية</p>
+        <Link href="/reports" className="card hover:shadow-md text-center block py-10">
+          <BarChart3 className="mx-auto mb-3 text-primary-700" size={28} />
+          <p className="font-medium text-primary-900 text-base md:text-lg">التقارير</p>
         </Link>
       </div>
 

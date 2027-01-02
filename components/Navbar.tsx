@@ -39,7 +39,7 @@ export default function Navbar() {
     { href: '/dashboard', label: 'لوحة التحكم', icon: LayoutDashboard },
     { href: '/orders', label: 'الطلبات', icon: List },
     { href: '/orders/new', label: 'إضافة طلب', icon: Plus },
-    { href: '/backup', label: 'نسخة احتياطية', icon: Download },
+    { href: '/reports', label: 'التقارير', icon: BarChart3 },
   ]
 
   const logout = async () => {
